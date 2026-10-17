@@ -5,6 +5,8 @@ ver 0.26 (not yet released)
   - fluidsynth: require at least version 2
   - mikmod: support archives and remote files
   - vorbis: report the bit rate
+* filter
+  - startdelay: new plugin
 * playlist
   - cue: map "SONGWRITER" to "Composer"
 * configuration
