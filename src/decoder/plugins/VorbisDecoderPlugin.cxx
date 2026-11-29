@@ -104,7 +104,7 @@ private:
 	}
 
 	void SubmitInit();
-	bool SubmitSomePcm();
+	void SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames);
 	void SubmitPcm();
 
 protected:
@@ -184,18 +184,13 @@ static inline int16_t tremor_clip_sample(int32_t x)
 }
 #endif
 
-bool
-VorbisDecoder::SubmitSomePcm()
+void
+VorbisDecoder::SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames)
 {
-	in_sample_t **pcm;
-	int result = vorbis_synthesis_pcmout(&dsp, &pcm);
-	if (result <= 0)
-		return false;
-
 	out_sample_t buffer[4096];
 	const unsigned channels = audio_format.channels;
 	size_t max_frames = std::size(buffer) / channels;
-	size_t n_frames = std::min(size_t(result), max_frames);
+	n_frames = std::min(n_frames, max_frames);
 
 #ifdef HAVE_TREMOR
 	for (unsigned c = 0; c < channels; ++c) {
@@ -221,14 +216,15 @@ VorbisDecoder::SubmitSomePcm()
 				      0);
 	if (cmd != DecoderCommand::NONE)
 		throw cmd;
-
-	return true;
 }
 
 void
 VorbisDecoder::SubmitPcm()
 {
-	while (SubmitSomePcm()) {}
+	in_sample_t **pcm;
+	int n_frames;
+	while ((n_frames = vorbis_synthesis_pcmout(&dsp, &pcm)) > 0)
+		SubmitSomePcm(pcm, n_frames);
 }
 
 void
