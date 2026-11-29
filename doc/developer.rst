@@ -12,6 +12,20 @@ Submitting Patches
 Submit pull requests on GitHub:
 https://github.com/MusicPlayerDaemon/MPD/pulls
 
+Your change should be documented in the commit message, not the pull request
+description. Cover the problem, the cause, and how your patch fixes it.
+
+* document your change in the commit message itself, not the pull request description
+* cover the problem, the cause, and how your patch fixes it
+* every user or developer visible change gets a mention in ``NEWS``
+* one change per commit - do not mix refactoring and/or style fixes in with a bug fix
+* multiple commits per pull request are okay, we can cherry-pick
+* amend commits to address comments and mistakes rather than adding "fixup" commits
+* your branch should be rebased, do not merge upstream changes
+* every commit in a series must compile
+* address all review comments before requesting another review
+* do not submit code you have not tested and/or do not understand
+
 Code Style
 **********
 
