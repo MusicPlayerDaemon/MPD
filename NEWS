@@ -1,4 +1,6 @@
 ver 0.26 (not yet released)
+* decoder
+  - vorbis: report the bit rate
 * unix
   - remove the settings "user" and "group"
   - remove the daemonization code

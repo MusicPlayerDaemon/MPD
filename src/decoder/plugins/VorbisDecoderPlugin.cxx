@@ -24,6 +24,7 @@
 #include <tremor/ivorbiscodec.h>
 #endif /* HAVE_TREMOR */
 
+#include <cstdint>
 #include <iterator>
 #include <stdexcept>
 
@@ -104,8 +105,9 @@ private:
 	}
 
 	void SubmitInit();
-	void SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames);
-	void SubmitPcm();
+	void SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames,
+			   uint16_t kbit_rate);
+	void SubmitPcm(const ogg_packet &packet);
 
 protected:
 	/* virtual methods from class OggVisitor */
@@ -185,7 +187,8 @@ static inline int16_t tremor_clip_sample(int32_t x)
 #endif
 
 void
-VorbisDecoder::SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames)
+VorbisDecoder::SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames,
+			     uint16_t kbit_rate)
 {
 	out_sample_t buffer[4096];
 	const unsigned channels = audio_format.channels;
@@ -213,18 +216,27 @@ VorbisDecoder::SubmitSomePcm(const in_sample_t *const*pcm, std::size_t n_frames)
 	const std::size_t n_samples = n_frames * channels;
 	auto cmd = client.SubmitAudio(input_stream,
 				      std::span{buffer, n_samples},
-				      0);
+				      kbit_rate);
 	if (cmd != DecoderCommand::NONE)
 		throw cmd;
 }
 
 void
-VorbisDecoder::SubmitPcm()
+VorbisDecoder::SubmitPcm(const ogg_packet &packet)
 {
 	in_sample_t **pcm;
-	int n_frames;
-	while ((n_frames = vorbis_synthesis_pcmout(&dsp, &pcm)) > 0)
-		SubmitSomePcm(pcm, n_frames);
+	int n_frames = vorbis_synthesis_pcmout(&dsp, &pcm);
+	if (n_frames <= 0)
+		/* the first packet does not produce any PCM */
+		return;
+
+	/* this packet produced all pending frames */
+	const uint16_t kbit_rate = uint_least64_t(packet.bytes) * 8
+		* audio_format.sample_rate / unsigned(n_frames) / 1000;
+
+	do {
+		SubmitSomePcm(pcm, n_frames, kbit_rate);
+	} while ((n_frames = vorbis_synthesis_pcmout(&dsp, &pcm)) > 0);
 }
 
 void
@@ -276,7 +288,7 @@ VorbisDecoder::OnOggPacket(const ogg_packet &_packet)
 		if (vorbis_synthesis_blockin(&dsp, &block) != 0)
 			throw std::runtime_error("vorbis_synthesis_blockin() failed");
 
-		SubmitPcm();
+		SubmitPcm(packet);
 
 #ifndef HAVE_TREMOR
 		if (packet.granulepos > 0)
