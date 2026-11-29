@@ -8,6 +8,7 @@
 
 extern "C" {
 #include <libavutil/samplefmt.h>
+#include <libavutil/version.h>
 }
 
 namespace Ffmpeg {
@@ -31,6 +32,11 @@ FromFfmpegSampleFormat(AVSampleFormat sample_fmt) noexcept
 	case AV_SAMPLE_FMT_FLT:
 	case AV_SAMPLE_FMT_FLTP:
 		return SampleFormat::FLOAT;
+
+#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
+	case AV_SAMPLE_FMT_DSD:
+		return SampleFormat::DSD;
+#endif
 
 	default:
 		return SampleFormat::UNDEFINED;
