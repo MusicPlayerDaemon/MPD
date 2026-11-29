@@ -6,6 +6,12 @@ Introduction
 
 This is a guide for those who wish to hack on the MPD source code.  MPD is an open project, and we are always happy about contributions.  So far, more than 150 people have contributed patches. This document is work in progress.  Most of it may be incomplete yet.  Please help!
 
+Submitting Patches
+******************
+
+Submit pull requests on GitHub:
+https://github.com/MusicPlayerDaemon/MPD/pulls
+
 Code Style
 **********
 
@@ -151,9 +157,3 @@ When the whole patch series is finished, convert stgit patches to git commits:
 .. code-block:: sh
 
     stg commit
-
-Submitting Patches
-******************
-
-Submit pull requests on GitHub:
-https://github.com/MusicPlayerDaemon/MPD/pulls
