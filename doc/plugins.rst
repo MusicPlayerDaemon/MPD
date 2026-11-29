@@ -908,6 +908,7 @@ If the quality is set to custom also the following settings are available:
      - Description
    * - **precision**
      - The precision in bits. Valid values 16,20,24,28 and 32  bits.
+       The default is 20.
    * - **phase_response**
      - Between the 0-100, Where 0=MINIMUM_PHASE and 50=LINEAR_PHASE.
    * - **passband_end**

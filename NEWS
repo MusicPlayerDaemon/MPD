@@ -3,6 +3,8 @@ ver 0.25.1 (not yet released)
   - fix range checks of integer arguments
   - reject out-of-range floating point arguments
   - reject "inf" and "nan" in floating point arguments
+* resampler
+  - soxr: fix default "precision" with "quality" "custom"
 
 ver 0.25 (2026/11/25)
 * protocol
