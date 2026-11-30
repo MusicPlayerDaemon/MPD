@@ -13,7 +13,7 @@ extern "C" {
  * Convenience wrapper for av_strerror() which owns the buffer.
  */
 class FfmpegErrorString {
-	char buffer[256];
+	char buffer[AV_ERROR_MAX_STRING_SIZE];
 
 public:
 	[[nodiscard]]
