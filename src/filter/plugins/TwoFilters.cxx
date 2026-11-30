@@ -39,19 +39,27 @@ TwoFilters::ReadMore()
 	assert(first);
 	assert(second);
 
-	/* first read all remaining data from the second filter */
-	if (auto result = second->ReadMore(); !result.empty())
-		return result;
+	while (true) {
+		/* first read all remaining data from the second
+		   filter */
+		if (auto result = second->ReadMore(); !result.empty())
+			return result;
 
-	/* now read more data from the first filter and process it
-           with the second filter */
-	if (auto result = first->ReadMore(); !result.empty())
+		/* now read more data from the first filter and
+		   process it with the second filter */
+		const auto result = first->ReadMore();
+		if (result.empty())
+			/* both filters have been queried and there's
+			   no more data */
+			return {};
+
 		/* output from the first Filter must be filtered by
-		   the second Filter */
-		return second->FilterPCM(result);
-
-	/* both filters have been queried and there's no more data */
-	return {};
+		   the second Filter; if that returns nothing, try
+		   again, because the first filter may have yet more
+		   data */
+		if (auto dest = second->FilterPCM(result); !dest.empty())
+			return dest;
+	}
 }
 
 std::span<const std::byte>
