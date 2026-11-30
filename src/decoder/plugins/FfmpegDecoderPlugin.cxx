@@ -130,11 +130,21 @@ IsAudio(const AVStream &stream) noexcept
 static int
 ffmpeg_find_audio_stream(const AVFormatContext &format_context) noexcept
 {
-	for (unsigned i = 0; i < format_context.nb_streams; ++i)
-		if (IsAudio(*format_context.streams[i]))
+	int first = -1;
+
+	for (unsigned i = 0; i < format_context.nb_streams; ++i) {
+		const auto &stream = *format_context.streams[i];
+		if (!IsAudio(stream))
+			continue;
+
+		if ((stream.disposition & AV_DISPOSITION_DEFAULT) != 0)
 			return i;
 
-	return -1;
+		if (first == -1)
+			first = i;
+	}
+
+	return first;
 }
 
 [[gnu::pure]]

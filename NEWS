@@ -3,6 +3,8 @@ ver 0.25.1 (not yet released)
   - fix range checks of integer arguments
   - reject out-of-range floating point arguments
   - reject "inf" and "nan" in floating point arguments
+* decoder
+  - ffmpeg: prefer default audio stream
 * resampler
   - soxr: fix default "precision" with "quality" "custom"
 
