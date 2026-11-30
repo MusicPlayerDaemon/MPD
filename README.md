@@ -22,6 +22,10 @@ For basic installation instructions
 - [Protocol specification](https://mpd.readthedocs.io/en/latest/protocol.html)
 - [Developer manual](https://mpd.readthedocs.io/en/latest/developer.html)
 
+# Contributing
+
+- [Developer manual](https://mpd.readthedocs.io/en/latest/developer.html)
+
 # Legal
 
 MPD is released under the

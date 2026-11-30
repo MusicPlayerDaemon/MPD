@@ -161,7 +161,7 @@ pcm_resample_soxr_global_init(const ConfigBlock &block)
 		soxr_io_custom_recipe = soxr_io_spec(SOXR_FLOAT32_I, SOXR_FLOAT32_I);
 
 		soxr_quality.precision =
-			SoxrParsePrecision(block.GetBlockValue("precision", SOXR_HQ));
+			SoxrParsePrecision(block.GetBlockValue("precision", 20U));
 		soxr_quality.phase_response =
 			SoxrParsePhaseResponse(block.GetBlockValue("phase_response", 50));
 		soxr_quality.passband_end =
