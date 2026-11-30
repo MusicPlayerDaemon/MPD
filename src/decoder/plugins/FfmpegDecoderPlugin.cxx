@@ -548,7 +548,8 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 {
 	const int find_result = FfmpegFindStreamInfo(format_context);
 	if (find_result < 0) {
-		LogError(ffmpeg_domain, "Couldn't find stream info");
+		FmtError(ffmpeg_domain, "Couldn't find stream info: {}",
+			 FfmpegErrorString{find_result}.c_str());
 		return;
 	}
 
