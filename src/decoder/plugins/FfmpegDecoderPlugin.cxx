@@ -521,6 +521,10 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 		return;
 	}
 
+	for (unsigned i = 0; i < format_context.nb_streams; ++i)
+		if (i != static_cast<unsigned>(audio_stream))
+			format_context.streams[i]->discard = AVDISCARD_ALL;
+
 	AVStream &av_stream = *format_context.streams[audio_stream];
 
 	const auto &codec_params = *av_stream.codecpar;

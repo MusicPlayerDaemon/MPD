@@ -5,6 +5,7 @@ ver 0.25.1 (not yet released)
   - reject "inf" and "nan" in floating point arguments
 * decoder
   - ffmpeg: prefer default audio stream
+  - ffmpeg: discard unselected streams during decoding
 * resampler
   - soxr: fix default "precision" with "quality" "custom"
 
