@@ -530,37 +530,25 @@ ShouldRequestRawDsd(const AVCodecParameters &par) noexcept
 static int
 FfmpegFindStreamInfo(AVFormatContext &format_context)
 {
+	AVDictionary **options_ptr = nullptr;
+
 #if defined(ENABLE_DSD) && LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
-	if (format_context.nb_streams > 0) {
-		bool has_dsd = false;
-		for (unsigned i = 0; i < format_context.nb_streams; ++i) {
-			if (ShouldRequestRawDsd(*format_context.streams[i]->codecpar)) {
-				has_dsd = true;
-				break;
-			}
-		}
+	std::vector<AVDictionary *> options(format_context.nb_streams, nullptr);
+	AtScopeExit(&options) {
+		for (auto *&dict : options)
+			av_dict_free(&dict);
+	};
 
-		if (has_dsd) {
-			std::vector<AVDictionary *> options(format_context.nb_streams,
-							    nullptr);
-			AtScopeExit(&options) {
-				for (auto *&dict : options)
-					av_dict_free(&dict);
-			};
+	for (unsigned i = 0; i < format_context.nb_streams; ++i)
+		if (ShouldRequestRawDsd(*format_context.streams[i]->codecpar))
+			av_dict_set(&options[i],
+				    "request_sample_fmt",
+				    "dsd", 0);
 
-			for (unsigned i = 0; i < format_context.nb_streams; ++i)
-				if (ShouldRequestRawDsd(*format_context.streams[i]->codecpar))
-					av_dict_set(&options[i],
-						    "request_sample_fmt",
-						    "dsd", 0);
-
-			return avformat_find_stream_info(&format_context,
-							 options.data());
-		}
-	}
+	options_ptr = options.data();
 #endif
 
-	return avformat_find_stream_info(&format_context, nullptr);
+	return avformat_find_stream_info(&format_context, options_ptr);
 }
 
 static void
