@@ -7,6 +7,8 @@ ver 0.25.1 (not yet released)
 * decoder
   - ffmpeg: prefer default audio stream
   - ffmpeg: discard unselected streams during decoding
+* filter
+  - fix truncated output at the end of playback
 * resampler
   - soxr: fix default "precision" with "quality" "custom"
 

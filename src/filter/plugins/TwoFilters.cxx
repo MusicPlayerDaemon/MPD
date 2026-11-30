@@ -62,22 +62,40 @@ TwoFilters::ReadMore()
 	}
 }
 
+inline std::span<const std::byte>
+TwoFilters::FlushFirst()
+{
+	assert(!first_flushed);
+
+	while (true) {
+		/* first read all remaining data from the second
+		   filter */
+		if (auto result = second->ReadMore(); !result.empty())
+			return result;
+
+		/* now flush the first filter and process it with the
+		   second filter */
+		const auto result = first->Flush();
+		if (result.empty())
+			return {};
+
+		/* output from the first Filter must be filtered by
+		   the second Filter; if that returns nothing, try
+		   again, because returning an empty span would make
+		   the caller stop calling Flush() */
+		if (auto dest = second->FilterPCM(result); !dest.empty())
+			return dest;
+	}
+}
+
 std::span<const std::byte>
 TwoFilters::Flush()
 {
 	assert(second);
 
-	/* first read all remaining data from the second filter */
-	if (auto result = second->ReadMore(); !result.empty())
-		return result;
-
-	/* now flush the first filter and process it with the second
-           filter */
 	if (!first_flushed) {
-		if (auto result = first->Flush(); !result.empty())
-			/* output from the first Filter must be
-			   filtered by the second Filter */
-			return second->FilterPCM(result);
+		if (auto result = FlushFirst(); !result.empty())
+			return result;
 
 		/* the first filter is flushed completely and we don't
 		   need it anymore; any further method calls that
