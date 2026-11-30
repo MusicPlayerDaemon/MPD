@@ -27,10 +27,14 @@ TwoFilters::FilterPCM(std::span<const std::byte> src)
 		/* no output from the first filter; pass the empty
                    buffer on, do not call the second filter */
 		return dest;
-	else
+	else if (auto result = second->FilterPCM(dest); !result.empty()) [[likely]]
 		/* pass output from the first filter to the second
                    filter and return its result */
-		return second->FilterPCM(dest);
+		return result;
+	else
+		/* the second filter returned nothing, but the first
+		   filter may have more data */
+		return ReadMore();
 }
 
 std::span<const std::byte>
