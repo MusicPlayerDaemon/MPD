@@ -546,8 +546,8 @@ static void
 FfmpegDecode(DecoderClient &client, InputStream *input,
 	     AVFormatContext &format_context)
 {
-	const int find_result = FfmpegFindStreamInfo(format_context);
-	if (find_result < 0) {
+	if (const int find_result = FfmpegFindStreamInfo(format_context);
+	    find_result < 0) {
 		FmtError(ffmpeg_domain, "Couldn't find stream info: {}",
 			 FfmpegErrorString{find_result}.c_str());
 		return;
@@ -692,8 +692,8 @@ ffmpeg_decode(DecoderClient &client, InputStream &input)
 static bool
 FfmpegScanStream(AVFormatContext &format_context, TagHandler &handler)
 {
-	const int find_result = FfmpegFindStreamInfo(format_context);
-	if (find_result < 0)
+	if (const int find_result = FfmpegFindStreamInfo(format_context);
+	    find_result < 0)
 		return false;
 
 	const int audio_stream = ffmpeg_find_audio_stream(format_context);
