@@ -26,6 +26,7 @@
 #include "tag/MixRampParser.hxx"
 #include "input/InputStream.hxx"
 #include "pcm/CheckAudioFormat.hxx"
+#include "pcm/Features.h" // for ENABLE_DSD
 #include "util/IterableSplitString.hxx"
 #include "util/ScopeExit.hxx"
 #include "util/StringAPI.hxx"
@@ -41,6 +42,9 @@ extern "C" {
 }
 
 #include <cassert>
+#if defined(ENABLE_DSD) && LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
+#include <vector>
+#endif
 
 #include <string.h>
 
@@ -494,12 +498,76 @@ IsSeekable(const AVFormatContext &format_context) noexcept
 	return (format_context.ctx_flags & AVFMTCTX_UNSEEKABLE) == 0;
 }
 
+#if defined(ENABLE_DSD) && LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
+[[gnu::const]]
+static constexpr bool
+SupportsRawDsd(AVCodecID codec_id) noexcept
+{
+	switch (codec_id) {
+	case AV_CODEC_ID_DSD_LSBF:
+	case AV_CODEC_ID_DSD_MSBF:
+	case AV_CODEC_ID_DSD_LSBF_PLANAR:
+	case AV_CODEC_ID_DSD_MSBF_PLANAR:
+	case AV_CODEC_ID_DST:
+	case AV_CODEC_ID_WAVPACK:
+		return true;
+
+	default:
+		return false;
+	}
+}
+
+[[gnu::pure]]
+static bool
+ShouldRequestRawDsd(const AVCodecParameters &par) noexcept
+{
+	return par.codec_type == AVMEDIA_TYPE_AUDIO &&
+		(par.format == AV_SAMPLE_FMT_DSD ||
+		 SupportsRawDsd(par.codec_id));
+}
+#endif
+
+static int
+FfmpegFindStreamInfo(AVFormatContext &format_context)
+{
+#if defined(ENABLE_DSD) && LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
+	if (format_context.nb_streams > 0) {
+		bool has_dsd = false;
+		for (unsigned i = 0; i < format_context.nb_streams; ++i) {
+			if (ShouldRequestRawDsd(*format_context.streams[i]->codecpar)) {
+				has_dsd = true;
+				break;
+			}
+		}
+
+		if (has_dsd) {
+			std::vector<AVDictionary *> options(format_context.nb_streams,
+							    nullptr);
+			AtScopeExit(&options) {
+				for (auto *&dict : options)
+					av_dict_free(&dict);
+			};
+
+			for (unsigned i = 0; i < format_context.nb_streams; ++i)
+				if (ShouldRequestRawDsd(*format_context.streams[i]->codecpar))
+					av_dict_set(&options[i],
+						    "request_sample_fmt",
+						    "dsd", 0);
+
+			return avformat_find_stream_info(&format_context,
+							 options.data());
+		}
+	}
+#endif
+
+	return avformat_find_stream_info(&format_context, nullptr);
+}
+
 static void
 FfmpegDecode(DecoderClient &client, InputStream *input,
 	     AVFormatContext &format_context)
 {
-	const int find_result =
-		avformat_find_stream_info(&format_context, nullptr);
+	const int find_result = FfmpegFindStreamInfo(format_context);
 	if (find_result < 0) {
 		LogError(ffmpeg_domain, "Couldn't find stream info");
 		return;
@@ -530,6 +598,10 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 
 	Ffmpeg::CodecContext codec_context(*codec);
 	codec_context.FillFromParameters(*av_stream.codecpar);
+#if defined(ENABLE_DSD) && LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(61, 7, 100)
+	if (ShouldRequestRawDsd(codec_params))
+		codec_context->request_sample_fmt = AV_SAMPLE_FMT_DSD;
+#endif
 	codec_context.Open(*codec, nullptr);
 
 	const SampleFormat sample_format =
@@ -640,8 +712,7 @@ ffmpeg_decode(DecoderClient &client, InputStream &input)
 static bool
 FfmpegScanStream(AVFormatContext &format_context, TagHandler &handler)
 {
-	const int find_result =
-		avformat_find_stream_info(&format_context, nullptr);
+	const int find_result = FfmpegFindStreamInfo(format_context);
 	if (find_result < 0)
 		return false;
 
