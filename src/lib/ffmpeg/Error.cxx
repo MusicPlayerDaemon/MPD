@@ -4,22 +4,14 @@
 #include "Error.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 
-extern "C" {
-#include <libavutil/error.h>
-}
-
 std::runtime_error
 MakeFfmpegError(int errnum)
 {
-	char msg[256];
-	av_strerror(errnum, msg, sizeof(msg));
-	return std::runtime_error(msg);
+	return std::runtime_error(FfmpegErrorString{errnum}.c_str());
 }
 
 std::runtime_error
 MakeFfmpegError(int errnum, const char *prefix)
 {
-	char msg[256];
-	av_strerror(errnum, msg, sizeof(msg));
-	return FmtRuntimeError("{}: {}", prefix, msg);
+	return FmtRuntimeError("{}: {}", prefix, FfmpegErrorString{errnum}.c_str());
 }

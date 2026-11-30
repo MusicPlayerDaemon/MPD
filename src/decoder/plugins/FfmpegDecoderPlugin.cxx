@@ -290,14 +290,9 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 			return DecoderCommand::NONE;
 
 		default:
-			{
-				char msg[256];
-				av_strerror(err, msg, sizeof(msg));
-				FmtWarning(ffmpeg_domain,
-					   "avcodec_receive_frame() failed: {}",
-					   msg);
-			}
-
+			FmtWarning(ffmpeg_domain,
+				   "avcodec_receive_frame() failed: {}",
+				   FfmpegErrorString{err}.c_str());
 			return DecoderCommand::STOP;
 		}
 	}
@@ -346,13 +341,9 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 		break;
 
 	default:
-		{
-			char msg[256];
-			av_strerror(err, msg, sizeof(msg));
-			FmtWarning(ffmpeg_domain,
-				   "avcodec_send_packet() failed: {}", msg);
-		}
-
+		FmtWarning(ffmpeg_domain,
+			   "avcodec_send_packet() failed: {}",
+			   FfmpegErrorString{err}.c_str());
 		return DecoderCommand::NONE;
 	}
 

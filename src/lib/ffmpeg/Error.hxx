@@ -1,15 +1,33 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The Music Player Daemon Project
 
-#ifndef MPD_FFMPEG_ERROR_HXX
-#define MPD_FFMPEG_ERROR_HXX
+#pragma once
+
+extern "C" {
+#include <libavutil/error.h>
+}
 
 #include <stdexcept>
+
+/**
+ * Convenience wrapper for av_strerror() which owns the buffer.
+ */
+class FfmpegErrorString {
+	char buffer[256];
+
+public:
+	[[nodiscard]]
+	explicit FfmpegErrorString(int errnum) noexcept {
+		av_strerror(errnum, buffer, sizeof(buffer));
+	}
+
+	const char *c_str() const noexcept {
+		return buffer;
+	}
+};
 
 std::runtime_error
 MakeFfmpegError(int errnum);
 
 std::runtime_error
 MakeFfmpegError(int errnum, const char *prefix);
-
-#endif
