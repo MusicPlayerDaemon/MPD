@@ -1,10 +1,10 @@
 [wrap-file]
-directory = libnpupnp-6.3.1
-source_url = https://www.lesbonscomptes.com/upmpdcli/downloads/libnpupnp-6.3.1.tar.gz
-source_filename = libnpupnp-6.3.1.tar.gz
-source_hash = 1e6271dd2e641a5b095d994be6976031e5f6b32a22df3bb1988636f51b0f52b7
-source_fallback_url = https://wrapdb.mesonbuild.com/v2/libnpupnp_6.3.1-1/get_source/libnpupnp-6.3.1.tar.gz
-wrapdb_version = 6.3.1-1
+directory = libnpupnp-6.3.2
+source_url = https://www.lesbonscomptes.com/upmpdcli/downloads/libnpupnp-6.3.2.tar.gz
+source_filename = libnpupnp-6.3.2.tar.gz
+source_hash = eedf9d9d05d048f88200d5226db065c16f7dcc2e3baefb0fed823185fa3fc024
+source_fallback_url = https://wrapdb.mesonbuild.com/v2/libnpupnp_6.3.2-1/get_source/libnpupnp-6.3.2.tar.gz
+wrapdb_version = 6.3.2-1
 
 [provide]
 libnpupnp = libnpupnp_dep
