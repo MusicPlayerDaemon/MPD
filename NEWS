@@ -1,6 +1,7 @@
 ver 0.26 (not yet released)
 * protocol
   - albumart: find cover art next to container files
+  - readpicture/readcomments: skip generic tag scan for container sub-tracks
 * decoder
   - adplug: support seeking
   - ffmpeg: support DSD output
