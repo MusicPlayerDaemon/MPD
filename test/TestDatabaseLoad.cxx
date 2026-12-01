@@ -3,6 +3,7 @@
 
 #include "db/plugins/simple/DatabaseSave.hxx"
 #include "db/plugins/simple/Directory.hxx"
+#include "db/plugins/simple/ExportedSong.hxx"
 #include "io/LineReader.hxx"
 
 #include <gtest/gtest.h>
@@ -90,4 +91,62 @@ TEST(DatabaseLoad, TruncatedSubdirectory)
 			  "song_begin: b.mp3\n"
 			  "song_end\n"),
 		     std::runtime_error);
+}
+
+TEST(DatabaseLoad, ContainerExport)
+{
+	const std::string data =
+		std::string{header} +
+		"song_begin: plain.flac\n"
+		"song_end\n"
+		"directory: disc.iso\n"
+		"type: container\n"
+		"begin: disc.iso\n"
+		"song_begin: track01.iso\n"
+		"song_end\n"
+		"end: disc.iso\n"
+		"directory: data.iso\n"
+		"type: archive\n"
+		"begin: data.iso\n"
+		"song_begin: track01.flac\n"
+		"song_end\n"
+		"end: data.iso\n"
+		"directory: album.cue\n"
+		"type: playlist\n"
+		"begin: album.cue\n"
+		"song_begin: track0001\n"
+		"song_end\n"
+		"end: album.cue\n";
+
+	Directory root{{}, nullptr};
+	StringLineReader reader{data};
+	ASSERT_NO_THROW(db_load_internal(reader, root, true));
+
+	ASSERT_FALSE(root.songs.empty());
+	EXPECT_FALSE(root.songs.front().Export().in_container);
+
+	const Directory *cont = nullptr, *arch = nullptr, *pl = nullptr;
+	for (const auto &child : root.children) {
+		if (child.GetName() == "disc.iso")
+			cont = &child;
+		else if (child.GetName() == "data.iso")
+			arch = &child;
+		else if (child.GetName() == "album.cue")
+			pl = &child;
+	}
+
+	ASSERT_NE(cont, nullptr);
+	ASSERT_FALSE(cont->songs.empty());
+	EXPECT_EQ(cont->device, DEVICE_CONTAINER);
+	EXPECT_TRUE(cont->songs.front().Export().in_container);
+
+	ASSERT_NE(arch, nullptr);
+	ASSERT_FALSE(arch->songs.empty());
+	EXPECT_EQ(arch->device, DEVICE_INARCHIVE);
+	EXPECT_FALSE(arch->songs.front().Export().in_container);
+
+	ASSERT_NE(pl, nullptr);
+	ASSERT_FALSE(pl->songs.empty());
+	EXPECT_EQ(pl->device, DEVICE_PLAYLIST);
+	EXPECT_FALSE(pl->songs.front().Export().in_container);
 }
