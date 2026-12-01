@@ -43,10 +43,24 @@ public:
 		return *this;
 	}
 
-	void OpenInput(const char *url, AVInputFormat *fmt,
+	explicit operator bool() const noexcept {
+		return format_context != nullptr;
+	}
+
+#if LIBAVFORMAT_VERSION_MAJOR >= 59
+	using InputFormat = const AVInputFormat;
+#else
+	using InputFormat = AVInputFormat;
+#endif
+
+	int TryOpenInput(const char *url, InputFormat *fmt,
+			 AVDictionary **options) noexcept {
+		return avformat_open_input(&format_context, url, fmt, options);
+	}
+
+	void OpenInput(const char *url, InputFormat *fmt,
 		       AVDictionary **options) {
-		int err = avformat_open_input(&format_context, url, fmt,
-					      options);
+		int err = TryOpenInput(url, fmt, options);
 		if (err < 0)
 			throw MakeFfmpegError(err, "avformat_open_input() failed");
 	}
