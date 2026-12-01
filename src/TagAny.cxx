@@ -35,12 +35,13 @@ TagScanStream(std::string_view uri, TagHandler &handler)
 }
 
 static void
-TagScanFile(const Path path_fs, TagHandler &handler)
+TagScanFile(const Path path_fs, TagHandler &handler, bool generic = true)
 {
 	if (!ScanFileTagsNoGeneric(path_fs, handler))
 		throw ProtocolError(ACK_ERROR_NO_EXIST, "Failed to load file");
 
-	ScanGenericTags(path_fs, handler);
+	if (generic)
+		ScanGenericTags(path_fs, handler);
 }
 
 #ifdef ENABLE_DATABASE
@@ -65,12 +66,18 @@ ResolveUri(std::string_view base, std::string_view relative)
 	return PathTraitsUTF8::Build(base, relative);
 }
 
+struct ResolvedDatabaseSong {
+	std::string real_uri;
+	bool in_container = false;
+};
+
 /**
  * Look up the specified song in the database and return its
- * (resolved) "real" URI.
+ * (resolved) "real" URI and whether it lives inside a container
+ * virtual directory.
  */
-static std::string
-GetRealSongUri(Client &client, std::string_view uri)
+static ResolvedDatabaseSong
+ResolveDatabaseSong(Client &client, std::string_view uri)
 {
 	const auto &db = client.GetDatabaseOrThrow();
 
@@ -81,12 +88,13 @@ GetRealSongUri(Client &client, std::string_view uri)
 	AtScopeExit(&db, song) { db.ReturnSong(song); };
 
 	if (song->real_uri == nullptr)
-		return {};
+		return {{}, song->in_container};
 
 	if (UriHasScheme(song->real_uri))
-		return song->real_uri;
+		return {song->real_uri, song->in_container};
 
-	return ResolveUri(PathTraitsUTF8::GetParent(uri), song->real_uri);
+	return {ResolveUri(PathTraitsUTF8::GetParent(uri), song->real_uri),
+		song->in_container};
 }
 
 #endif
@@ -95,10 +103,10 @@ static void
 TagScanDatabase(Client &client, std::string_view uri, TagHandler &handler)
 {
 #ifdef ENABLE_DATABASE
-	const auto real_uri = GetRealSongUri(client, uri);
+	const auto resolved = ResolveDatabaseSong(client, uri);
 
-	if (!real_uri.empty()) {
-		uri = real_uri;
+	if (!resolved.real_uri.empty()) {
+		uri = resolved.real_uri;
 
 		// TODO: support absolute paths?
 		if (UriHasScheme(uri))
@@ -117,7 +125,7 @@ TagScanDatabase(Client &client, std::string_view uri, TagHandler &handler)
 	}
 
 	if (const auto path_fs = storage->MapFS(uri); !path_fs.IsNull())
-		return TagScanFile(path_fs, handler);
+		return TagScanFile(path_fs, handler, !resolved.in_container);
 
 	if (const auto absolute_uri = storage->MapUTF8(uri);
 	    UriHasScheme(absolute_uri))
