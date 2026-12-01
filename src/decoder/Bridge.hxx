@@ -147,9 +147,15 @@ public:
 	}
 
 	/**
-	 * Open a local file.
+	 * Open a regular local file (without archive fallback).
 	 */
-	InputStreamPtr OpenLocal(Path path_fs, std::string_view uri_utf8);
+	InputStreamPtr OpenLocalFile(Path path_fs, std::string_view uri_utf8);
+
+	/**
+	 * Open a file inside a local archive.  Returns nullptr if the
+	 * path does not refer to a supported archive.
+	 */
+	InputStreamPtr OpenLocalArchive(Path path_fs);
 
 	/* virtual methods from DecoderClient */
 	void Ready(AudioFormat audio_format,
