@@ -79,6 +79,13 @@ struct LightSong {
 	 */
 	uint8_t priority = 0;
 
+	/**
+	 * True if this song is a sub-track inside a container file
+	 * (its parent in the database is a virtual #DEVICE_CONTAINER
+	 * directory representing a regular file).
+	 */
+	bool in_container = false;
+
 	LightSong(const char *_uri, const Tag &_tag) noexcept
 		:uri(_uri), tag(_tag) {}
 
@@ -94,7 +101,8 @@ struct LightSong {
 		 mtime(src.mtime), added(src.added),
 		 start_time(src.start_time), end_time(src.end_time),
 		 audio_format(src.audio_format),
-		 priority(src.priority) {}
+		 priority(src.priority),
+		 in_container(src.in_container) {}
 
 	[[gnu::pure]]
 	std::string GetURI() const noexcept;
