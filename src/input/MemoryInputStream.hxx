@@ -8,11 +8,14 @@ class MemoryInputStream final : public InputStream {
 
 public:
 	MemoryInputStream(const char *_uri, Mutex &_mutex,
-			  std::span<const std::byte> _src) noexcept
+			  std::span<const std::byte> _src,
+			  const char *_mime_type=nullptr) noexcept
 		:InputStream(_uri, _mutex), src(_src)
 	{
 		size = src.size();
 		seekable = true;
+		if (_mime_type != nullptr)
+			SetMimeType(_mime_type);
 		SetReady();
 	}
 
