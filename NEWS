@@ -3,6 +3,7 @@ ver 0.25.1 (not yet released)
   - fix range checks of integer arguments
   - reject out-of-range floating point arguments
   - reject "inf" and "nan" in floating point arguments
+  - workaround for buggy clients sending "play -1"
 * decoder
   - ffmpeg: prefer default audio stream
   - ffmpeg: discard unselected streams during decoding
