@@ -66,6 +66,13 @@ FfmpegInterruptCallback(void *opaque) noexcept
 	return client.IsStopRequested();
 }
 
+void
+FfmpegSetInterruptCallback(AVFormatContext &format_context,
+			   DecoderClient &client) noexcept
+{
+	format_context.interrupt_callback = {FfmpegInterruptCallback, &client};
+}
+
 /**
  * @param client if not nullptr, then libavformat's blocking I/O will
  * be aborted when this #DecoderClient is asked to stop
@@ -73,13 +80,13 @@ FfmpegInterruptCallback(void *opaque) noexcept
 static Ffmpeg::FormatContext
 FfmpegOpenInput(AVIOContext *pb,
 		const char *filename,
-		AVInputFormat *fmt,
+		Ffmpeg::FormatContext::InputFormat *fmt,
 		DecoderClient *client)
 {
 	Ffmpeg::FormatContext context(pb);
 
 	if (client != nullptr)
-		context->interrupt_callback = {FfmpegInterruptCallback, client};
+		FfmpegSetInterruptCallback(*context, *client);
 
 	AVDictionary *options = nullptr;
 	AtScopeExit(&options) { av_dict_free(&options); };
@@ -552,7 +559,7 @@ FfmpegFindStreamInfo(AVFormatContext &format_context)
 	return avformat_find_stream_info(&format_context, options_ptr);
 }
 
-static void
+void
 FfmpegDecode(DecoderClient &client, InputStream *input,
 	     AVFormatContext &format_context)
 {

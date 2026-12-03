@@ -3,6 +3,7 @@
 
 #include "db/plugins/simple/Directory.hxx"
 #include "decoder/DecoderList.hxx"
+#include "decoder/DecoderPlugin.hxx"
 #include "playlist/PlaylistRegistry.hxx"
 #include "fs/Traits.hxx"
 
@@ -31,8 +32,9 @@ HaveContainerPluginForFilename(std::string_view filename) noexcept
 {
 	const auto suffix = PathTraitsUTF8::GetFilenameSuffix(filename);
 	return !suffix.empty() &&
-		// TODO: check if this plugin really supports containers
-		decoder_plugins_supports_suffix(suffix);
+		decoder_plugins_find([suffix](const DecoderPlugin &plugin){
+			return plugin.SupportsContainerSuffix(suffix);
+		}) != nullptr;
 }
 
 [[gnu::pure]]

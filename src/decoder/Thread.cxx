@@ -472,17 +472,40 @@ decoder_run_file(DecoderBridge &bridge, std::string_view uri_utf8, Path path_fs)
 	InputStreamPtr input_stream;
 
 	try {
-		input_stream = bridge.OpenLocal(path_fs, uri_utf8);
+		input_stream = bridge.OpenLocalFile(path_fs, uri_utf8);
 	} catch (const std::system_error &e) {
-		if (IsPathNotFound(e)) {
-		    /* ENOTDIR means this may be a path inside a
-		       "container" file */
-			const auto result = TryContainerDecoder(bridge, path_fs, suffix);
-			if (IsFinalDecodeResult(result))
-				return result;
+		if (!IsPathNotFound(e))
+			throw;
+
+		std::exception_ptr archive_error;
+		try {
+			input_stream = bridge.OpenLocalArchive(path_fs);
+		} catch (...) {
+			archive_error = std::current_exception();
 		}
 
-		throw;
+		if (!input_stream) {
+			/* ENOTDIR (or a failed archive open when a
+			   container decoder and archive plugin share a
+			   suffix, e.g. ".iso") means this may be a path
+			   inside a "container" file */
+			try {
+				const auto result = TryContainerDecoder(bridge, path_fs, suffix);
+				if (IsFinalDecodeResult(result))
+					return result;
+			} catch (StopDecoder) {
+				throw;
+			} catch (...) {
+				if (archive_error)
+					std::rethrow_exception(archive_error);
+				throw;
+			}
+
+			if (archive_error)
+				std::rethrow_exception(archive_error);
+
+			throw;
+		}
 	}
 
 	assert(input_stream);

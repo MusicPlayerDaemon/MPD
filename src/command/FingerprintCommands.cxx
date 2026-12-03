@@ -26,6 +26,7 @@
 
 #include <fmt/format.h>
 
+#include <exception>
 #include <optional>
 
 class GetChromaprintCommand final
@@ -228,15 +229,39 @@ GetChromaprintCommand::DecodeFile()
 	InputStreamPtr input_stream;
 
 	try {
-		input_stream = OpenLocalInputStream(path, mutex);
+		input_stream = OpenLocalFileInputStream(path, mutex);
 	} catch (const std::system_error &e) {
-		if (IsPathNotFound(e) &&
-		    /* ENOTDIR means this may be a path inside a
-		       "container" file */
-		    DecodeContainer(suffix))
-			return;
+		if (!IsPathNotFound(e))
+			throw;
 
-		throw;
+		std::exception_ptr archive_error;
+		try {
+			input_stream = OpenLocalArchiveInputStream(path, mutex);
+		} catch (...) {
+			archive_error = std::current_exception();
+		}
+
+		if (!input_stream) {
+			/* ENOTDIR (or a failed archive open when a
+			   container decoder and archive plugin share a
+			   suffix) means this may be a path inside a
+			   "container" file */
+			try {
+				if (DecodeContainer(suffix))
+					return;
+			} catch (StopDecoder) {
+				throw;
+			} catch (...) {
+				if (archive_error)
+					std::rethrow_exception(archive_error);
+				throw;
+			}
+
+			if (archive_error)
+				std::rethrow_exception(archive_error);
+
+			throw;
+		}
 	}
 
 	assert(input_stream);

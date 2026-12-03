@@ -23,36 +23,55 @@
 #include <cassert>
 
 InputStreamPtr
-OpenLocalInputStream(Path path, Mutex &mutex)
+OpenLocalFileInputStream(Path path, Mutex &mutex)
 {
 	InputStreamPtr is;
 
-#ifdef ENABLE_ARCHIVE
-	try {
-#endif
 #ifdef HAVE_URING
-		if (IsUringInputPluginAvailable())
-			is = OpenUringInputStream(path.c_str(), mutex);
-		else
+	if (IsUringInputPluginAvailable())
+		is = OpenUringInputStream(path.c_str(), mutex);
+	else
 #endif
-			is = OpenFileInputStream(path, mutex);
-#ifdef ENABLE_ARCHIVE
-	} catch (const std::system_error &e) {
-		if (IsPathNotFound(e)) {
-			/* ENOTDIR means this may be a path inside an archive
-			   file */
-			is = OpenArchiveInputStream(path, mutex);
-			if (!is)
-				throw;
-		} else
-			throw;
-	}
-#endif
+		is = OpenFileInputStream(path, mutex);
 
 	assert(is);
 	assert(is->IsReady());
 
 	return is;
+}
+
+InputStreamPtr
+OpenLocalArchiveInputStream([[maybe_unused]] Path path,
+			    [[maybe_unused]] Mutex &mutex)
+{
+#ifdef ENABLE_ARCHIVE
+	auto is = OpenArchiveInputStream(path, mutex);
+	assert(!is || is->IsReady());
+	return is;
+#else
+	return nullptr;
+#endif
+}
+
+InputStreamPtr
+OpenLocalInputStream(Path path, Mutex &mutex)
+{
+#ifdef ENABLE_ARCHIVE
+	try {
+		return OpenLocalFileInputStream(path, mutex);
+	} catch (const std::system_error &e) {
+		if (IsPathNotFound(e)) {
+			/* ENOTDIR means this may be a path inside an archive
+			   file */
+			if (auto is = OpenLocalArchiveInputStream(path, mutex))
+				return is;
+		}
+
+		throw;
+	}
+#else
+	return OpenLocalFileInputStream(path, mutex);
+#endif
 }
 
 InputStreamPtr

@@ -42,7 +42,7 @@ DecoderBridge::~DecoderBridge() noexcept
 }
 
 InputStreamPtr
-DecoderBridge::OpenLocal(Path path_fs, std::string_view uri_utf8)
+DecoderBridge::OpenLocalFile(Path path_fs, std::string_view uri_utf8)
 {
 	if (dc.input_cache != nullptr) {
 		auto lease = dc.input_cache->Get(uri_utf8, true);
@@ -54,8 +54,17 @@ DecoderBridge::OpenLocal(Path path_fs, std::string_view uri_utf8)
 		}
 	}
 
-	auto is = OpenLocalInputStream(path_fs, dc.mutex);
+	auto is = OpenLocalFileInputStream(path_fs, dc.mutex);
 	is->SetHandler(&dc);
+	return is;
+}
+
+InputStreamPtr
+DecoderBridge::OpenLocalArchive(Path path_fs)
+{
+	auto is = OpenLocalArchiveInputStream(path_fs, dc.mutex);
+	if (is)
+		is->SetHandler(&dc);
 	return is;
 }
 
