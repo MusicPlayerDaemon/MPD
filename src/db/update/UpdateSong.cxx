@@ -26,7 +26,7 @@ CompareMtimeCoarse(std::chrono::system_clock::time_point info_mtime,
 	       std::chrono::system_clock::to_time_t(song_mtime);
 }
 
-inline void
+inline bool
 UpdateWalk::UpdateSongFile2(Directory &directory,
 			    std::string_view name, std::string_view suffix,
 			    const StorageFileInfo &info) noexcept
@@ -34,6 +34,16 @@ try {
 	Song *song;
 	{
 		const ScopeDatabaseLock protect;
+		if (const auto *existing = directory.FindChild(name);
+		    existing != nullptr &&
+		    existing->device == DEVICE_INARCHIVE &&
+		    existing->mtime == info.mtime &&
+		    !walk_discard)
+			/* already indexed as an unmodified archive;
+			   skip re-probing decoder plugins and let
+			   UpdateArchiveFile() mark it */
+			return false;
+
 		song = directory.FindSong(name);
 	}
 
@@ -41,14 +51,14 @@ try {
 		FmtError(update_domain,
 			 "no read permissions on {}/{}",
 			 directory.GetPath(), name);
-		return;
+		return true;
 	}
 
 	if (!(song != nullptr &&
 	      CompareMtimeCoarse(info.mtime, song->mtime) &&
 	      !walk_discard) &&
 	    UpdateContainerFile(directory, name, suffix, info)) {
-		return;
+		return true;
 	}
 
 	if (song == nullptr) {
@@ -61,7 +71,7 @@ try {
 			FmtDebug(update_domain,
 				 "ignoring unrecognized file {}/{}",
 				 directory.GetPath(), name);
-			return;
+			return false;
 		}
 
 		new_song->mark = true;
@@ -79,22 +89,29 @@ try {
 		   walk_discard) {
 		FmtNotice(update_domain, "updating {}/{}",
 			  directory.GetPath(), name);
-		if (song->UpdateFile(storage, info))
+		if (song->UpdateFile(storage, info)) {
 			song->mark = true;
-		else
+		} else {
 			FmtDebug(update_domain,
 				 "deleting unrecognized file {}/{}",
 				 directory.GetPath(), name);
+			editor.LockDeleteSong(directory, song);
+			modified = true;
+			return false;
+		}
 
 		modified = true;
 	} else {
 		/* not modified */
 		song->mark = true;
 	}
+
+	return true;
 } catch (...) {
 	FmtError(update_domain,
 		 "error reading file {}/{}: {}",
 		 directory.GetPath(), name, std::current_exception());
+	return true;
 }
 
 bool
@@ -105,6 +122,14 @@ UpdateWalk::UpdateSongFile(Directory &directory,
 	if (!decoder_plugins_supports_suffix(suffix))
 		return false;
 
-	UpdateSongFile2(directory, name, suffix, info);
+	if (!UpdateSongFile2(directory, name, suffix, info))
+		/* if a decoder plugin and an archive plugin share a
+		   suffix (e.g. ".iso"), fall through to
+		   UpdateArchiveFile(), but still return true so
+		   unrecognized audio files never fall through to
+		   UpdatePlaylistFile() (which registers audio suffixes
+		   such as ".flac"/".mp3" for embedded CUE sheets) */
+		UpdateArchiveFile(directory, name, suffix, info);
+
 	return true;
 }
