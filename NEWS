@@ -11,14 +11,17 @@ ver 0.26 (not yet released)
   - add "User=mpd"
 * split permission "output" from "admin"
 
-ver 0.25.1 (not yet released)
+ver 0.25.1 (2026/12/03)
 * protocol
   - fix range checks of integer arguments
   - reject out-of-range floating point arguments
   - reject "inf" and "nan" in floating point arguments
+  - workaround for buggy clients sending "play -1"
 * decoder
   - ffmpeg: prefer default audio stream
   - ffmpeg: discard unselected streams during decoding
+* filter
+  - fix truncated output at the end of playback
 * resampler
   - soxr: fix default "precision" with "quality" "custom"
 

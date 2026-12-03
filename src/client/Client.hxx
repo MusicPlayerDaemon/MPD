@@ -137,6 +137,10 @@ public:
 	using FullyBufferedSocket::GetEventLoop;
 	using FullyBufferedSocket::GetOutputMaxSize;
 
+	std::string_view GetName() const noexcept {
+		return name;
+	}
+
 	[[gnu::pure]]
 	bool IsExpired() const noexcept {
 		return !FullyBufferedSocket::IsDefined();

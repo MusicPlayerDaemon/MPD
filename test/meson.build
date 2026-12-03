@@ -16,6 +16,7 @@ subdir('playlist')
 subdir('upnp')
 subdir('alsa')
 subdir('sqlite')
+subdir('filter')
 
 executable(
   'read_conf',

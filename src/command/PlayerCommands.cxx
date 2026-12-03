@@ -8,6 +8,7 @@
 #include "ConsumeMode.hxx"
 #include "SingleMode.hxx"
 #include "client/Client.hxx"
+#include "client/Domain.hxx"
 #include "client/Response.hxx"
 #include "Partition.hxx"
 #include "Instance.hxx"
@@ -16,6 +17,8 @@
 #include "util/StringBuffer.hxx"
 #include "util/ScopeExit.hxx"
 #include "util/Exception.hxx"
+#include "util/StringAPI.hxx"
+#include "Log.hxx"
 
 #include "db/Features.hxx" // for ENABLE_DATABASE
 #ifdef ENABLE_DATABASE
@@ -45,10 +48,27 @@
 #define COMMAND_STATUS_UPDATING_DB	"updating_db"
 #define COMMAND_STATUS_LOADED_PLAYLIST  "lastloadedplaylist"
 
+/**
+ * Apply a kludge that lets "play -1" and "playid -1" work.  It used
+ * to work before MPD 0.25 as a side effect of an implementation
+ * detail, and some clients exploited this.
+ */
+static void
+AdjustPlayMinusOne(const Client &client, Request &args)
+{
+	if (args.size() == 1 && StringIsEqual(args.front(), "-1")) {
+		FmtWarning(client_domain, "[{}] Workaround for buggy client playing invalid song -1",
+			   client.GetName());
+		args = Request{{}};
+	}
+}
+
 CommandResult
 handle_play(Client &client, Request args, [[maybe_unused]] Response &r)
 {
 	auto &partition = client.GetPartition();
+
+	AdjustPlayMinusOne(client, args);
 
 	if (args.size() > 0)
 		partition.PlayPosition(args.ParseUnsigned(0));
@@ -62,6 +82,8 @@ CommandResult
 handle_playid(Client &client, Request args, [[maybe_unused]] Response &r)
 {
 	auto &partition = client.GetPartition();
+
+	AdjustPlayMinusOne(client, args);
 
 	if (args.size() > 0)
 		partition.PlayId(args.ParseUnsigned(0));
