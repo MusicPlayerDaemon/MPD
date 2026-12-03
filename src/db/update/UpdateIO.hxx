@@ -4,6 +4,7 @@
 #ifndef MPD_UPDATE_IO_HXX
 #define MPD_UPDATE_IO_HXX
 
+#include <chrono>
 #include <string_view>
 
 struct Directory;
@@ -41,5 +42,17 @@ directory_child_is_regular(Storage &storage, const Directory &directory,
 bool
 directory_child_access(const Storage &storage, const Directory &directory,
 		       std::string_view name, int mode) noexcept;
+
+/**
+ * Truncate to seconds to match the DB round-trip through time_t.
+ * This is the precision stored in the database file.
+ */
+inline bool
+CompareMtimeCoarse(std::chrono::system_clock::time_point a,
+		   std::chrono::system_clock::time_point b) noexcept
+{
+	return std::chrono::system_clock::to_time_t(a) ==
+	       std::chrono::system_clock::to_time_t(b);
+}
 
 #endif

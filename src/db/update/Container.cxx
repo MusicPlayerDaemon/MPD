@@ -2,6 +2,7 @@
 // Copyright The Music Player Daemon Project
 
 #include "Walk.hxx"
+#include "UpdateIO.hxx"
 #include "UpdateDomain.hxx"
 #include "song/DetachedSong.hxx"
 #include "db/DatabaseLock.hxx"
@@ -13,6 +14,9 @@
 #include "fs/AllocatedPath.hxx"
 #include "storage/FileInfo.hxx"
 #include "Log.hxx"
+
+#include <forward_list>
+#include <unistd.h>
 
 bool
 UpdateWalk::UpdateContainerFile(Directory &directory,
@@ -26,6 +30,68 @@ UpdateWalk::UpdateContainerFile(Directory &directory,
 		return false;
 	const DecoderPlugin &plugin = *_plugin;
 
+	if (!directory_child_access(storage, directory, name, R_OK)) {
+		FmtError(update_domain,
+			 "no read permissions on {}/{}",
+			 directory.GetPath(), name);
+		return true;
+	}
+
+	{
+		const ScopeDatabaseLock protect;
+		if (auto *existing = directory.FindChild(name);
+		    existing != nullptr) {
+			if (existing->IsMount())
+				return true;
+
+			if (existing->mtime == info.mtime && !walk_discard) {
+				if (existing->device == DEVICE_CONTAINER) {
+					/* not modified */
+					existing->mark = true;
+					return true;
+				}
+
+				if (existing->device == DEVICE_INARCHIVE)
+					/* already indexed as an unmodified
+					   archive; let UpdateArchiveFile()
+					   mark it without re-probing */
+					return false;
+			}
+		}
+
+		if (const auto *song = directory.FindSong(name);
+		    song != nullptr &&
+		    CompareMtimeCoarse(info.mtime, song->mtime) &&
+		    !walk_discard)
+			/* already indexed as an unmodified single song */
+			return false;
+	}
+
+	const auto pathname = storage.MapChildFS(directory.GetPath(), name);
+	if (pathname.IsNull())
+		/* not a local file: skip, because the container API
+		   supports only local files */
+		return false;
+
+	std::forward_list<DetachedSong> v;
+	try {
+		v = plugin.container_scan(pathname);
+	} catch (...) {
+		LogError(std::current_exception());
+	}
+
+	if (v.empty()) {
+		const ScopeDatabaseLock protect;
+		if (auto *existing = directory.FindChild(name);
+		    existing != nullptr &&
+		    existing->device == DEVICE_CONTAINER) {
+			editor.DeleteDirectory(existing);
+			modified = true;
+		}
+
+		return false;
+	}
+
 	Directory *contdir;
 	{
 		const ScopeDatabaseLock protect;
@@ -37,43 +103,23 @@ UpdateWalk::UpdateContainerFile(Directory &directory,
 			return true;
 	}
 
-	const auto pathname = storage.MapFS(contdir->GetPath());
-	if (pathname.IsNull()) {
-		/* not a local file: skip, because the container API
-		   supports only local files */
-		editor.LockDeleteDirectory(contdir);
-		return false;
-	}
+	for (auto &vtrack : v) {
+		auto song = std::make_unique<Song>(std::move(vtrack),
+						   *contdir);
 
-	try {
-		auto v = plugin.container_scan(pathname);
-		if (v.empty()) {
-			editor.LockDeleteDirectory(contdir);
-			return false;
+		// shouldn't be necessary but it's there..
+		song->mtime = info.mtime;
+
+		FmtNotice(update_domain, "added {}/{}",
+			  contdir->GetPath(),
+			  song->filename);
+
+		{
+			const ScopeDatabaseLock protect;
+			contdir->AddSong(std::move(song));
 		}
 
-		for (auto &vtrack : v) {
-			auto song = std::make_unique<Song>(std::move(vtrack),
-							   *contdir);
-
-			// shouldn't be necessary but it's there..
-			song->mtime = info.mtime;
-
-			FmtNotice(update_domain, "added {}/{}",
-				  contdir->GetPath(),
-				  song->filename);
-
-			{
-				const ScopeDatabaseLock protect;
-				contdir->AddSong(std::move(song));
-			}
-
-			modified = true;
-		}
-	} catch (...) {
-		LogError(std::current_exception());
-		editor.LockDeleteDirectory(contdir);
-		return false;
+		modified = true;
 	}
 
 	return true;
