@@ -1,4 +1,4 @@
-ver 0.25.1 (not yet released)
+ver 0.25.1 (2026/12/03)
 * protocol
   - fix range checks of integer arguments
   - reject out-of-range floating point arguments
