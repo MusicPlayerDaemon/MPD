@@ -4,6 +4,7 @@ ver 0.26 (not yet released)
   - readpicture/readcomments: skip generic tag scan for container sub-tracks
 * decoder
   - ffmpeg: support DSD output
+  - sacd: new decoder plugin for SACD ISO images via FFmpeg
   - vorbis: report the bit rate
 * unix
   - remove the settings "user" and "group"
