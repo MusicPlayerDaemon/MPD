@@ -7,6 +7,7 @@ ver 0.26 (not yet released)
   - ffmpeg: support DSD output
   - fluidsynth: require at least version 2
   - mikmod: support archives and remote files
+  - sacd: new decoder plugin for SACD ISO images via FFmpeg
   - vorbis: report the bit rate
 * playlist
   - cue: map "SONGWRITER" to "Composer"
