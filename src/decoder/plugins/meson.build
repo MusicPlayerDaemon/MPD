@@ -64,7 +64,7 @@ if xiph_dep.found()
   decoder_plugins_sources += 'OggCodec.cxx'
 endif
 
-fluidsynth_dep = dependency('fluidsynth', version: '>= 1.1', required: get_option('fluidsynth'))
+fluidsynth_dep = dependency('fluidsynth', version: '>= 2', required: get_option('fluidsynth'))
 decoder_features.set('ENABLE_FLUIDSYNTH', fluidsynth_dep.found())
 if fluidsynth_dep.found()
   decoder_plugins_sources += 'FluidsynthDecoderPlugin.cxx'

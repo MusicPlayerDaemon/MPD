@@ -54,12 +54,7 @@ using UniqueFluidSettings = std::unique_ptr<fluid_settings_t,
 static constexpr bool
 IsFluidSettingsOk(int result) noexcept
 {
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
 	return result == FLUID_OK;
-#else
-	/* FluidSynth 1.x returns 1 on success */
-	return result != 0;
-#endif
 }
 
 /**
@@ -209,10 +204,7 @@ fluidsynth_level_to_mpd(enum fluid_log_level level)
  */
 static void
 fluidsynth_mpd_log_function(int level,
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
-			    const
-#endif
-			    char *message,
+			    const char *message,
 			    void *)
 {
 	Log(fluidsynth_level_to_mpd(fluid_log_level(level)),
@@ -245,10 +237,8 @@ fluidsynth_mpd_log_function(int level,
 static void
 DisableFluidsynthAudioDrivers() noexcept
 {
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
 	const char *no_audio_drivers[] = { nullptr };
 	fluid_audio_driver_register(no_audio_drivers);
-#endif
 }
 
 static bool
@@ -293,11 +283,7 @@ fluidsynth_init(const ConfigBlock &block)
 	char setting_sample_rate[] = "synth.sample-rate";
 	double effective_sample_rate;
 	if (fluid_settings_getnum(settings.get(), setting_sample_rate,
-				  &effective_sample_rate)
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
-	    == FLUID_OK
-#endif
-	    ) {
+				  &effective_sample_rate) == FLUID_OK) {
 		sample_rate = effective_sample_rate;
 		CheckSampleRate(sample_rate);
 	}

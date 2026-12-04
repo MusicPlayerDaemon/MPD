@@ -1,6 +1,7 @@
 ver 0.26 (not yet released)
 * decoder
   - ffmpeg: support DSD output
+  - fluidsynth: require at least version 2
   - vorbis: report the bit rate
 * unix
   - remove the settings "user" and "group"
