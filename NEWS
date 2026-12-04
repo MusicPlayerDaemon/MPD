@@ -11,6 +11,10 @@ ver 0.26 (not yet released)
   - add "User=mpd"
 * split permission "output" from "admin"
 
+ver 0.25.2 (not yet released)
+* decoder
+  - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
+
 ver 0.25.1 (2026/12/03)
 * protocol
   - fix range checks of integer arguments
