@@ -3,6 +3,8 @@ ver 0.26 (not yet released)
   - ffmpeg: support DSD output
   - fluidsynth: require at least version 2
   - vorbis: report the bit rate
+* configuration
+  - allow unit suffixes in durations
 * unix
   - remove the settings "user" and "group"
   - remove the daemonization code

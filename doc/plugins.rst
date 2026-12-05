@@ -260,7 +260,7 @@ User name and password are read from an optional :file:`~/.netrc`, :file:`~/.cur
      - Set path to Certificate Authority (CA) bundle `More information <https://curl.se/libcurl/c/CURLOPT_CAINFO.html>`__.
      -
    * - **connect_timeout** [#since_0_24]_
-     - Set the the connect phase timeout in seconds. "0" is `libcurl`'s default built-in connection timeout - 300 seconds.
+     - Set the the connect phase timeout (a :ref:`duration <config_duration>`). "0" is `libcurl`'s default built-in connection timeout - 300 seconds.
        `More information <https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html>`__.
      - 10
    * - **verbose yes|no** [#since_0_24]_

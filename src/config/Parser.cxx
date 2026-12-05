@@ -10,9 +10,14 @@
 #include "util/StringStrip.hxx"
 #include "util/StringUtil.hxx"
 
+#include <fmt/format.h>
+
 #include <cstdlib>
 #include <cerrno>
+#include <limits>
 #include <system_error>
+
+using std::string_view_literals::operator""sv;
 
 bool
 ParseBool(const char *value)
@@ -161,20 +166,46 @@ ParseSize(const char *s, std::size_t default_factor)
 	return value;
 }
 
+/**
+ * Parse a duration unit suffix; an empty string means seconds.
+ *
+ * Throws on error.
+ */
+static constexpr std::chrono::steady_clock::duration
+ParseDurationUnit(std::string_view s)
+{
+	if (s.empty() || s == "s"sv)
+		return std::chrono::seconds{1};
+	else if (s == "m"sv || s == "min"sv)
+		return std::chrono::minutes{1};
+	else if (s == "h"sv)
+		return std::chrono::hours{1};
+	else if (s == "ms"sv)
+		return std::chrono::milliseconds{1};
+	else if (s == "us"sv)
+		return std::chrono::microseconds{1};
+	else
+		throw std::invalid_argument{fmt::format("Unknown unit suffix: {:?}"sv, s)};
+}
+
 std::chrono::steady_clock::duration
 ParseDuration(std::string_view s)
 {
-	// TODO: allow unit suffixes
 	using Duration = std::chrono::steady_clock::duration;
 	using scalar_t = std::make_unsigned_t<Duration::rep>;
-	using std::chrono::duration_cast;
 
-	constexpr std::chrono::seconds max_seconds = duration_cast<std::chrono::seconds>(Duration::max());
+	scalar_t value;
+	const std::string_view suffix{ParseIntegerToOrThrow(s, value), s.end()};
 
-	const scalar_t seconds = ParseIntegerOrThrow<scalar_t>(s);
-	if (seconds > static_cast<scalar_t>(max_seconds.count()))
+	if (suffix.starts_with('.'))
+		throw std::invalid_argument{"Fractional numbers not supported"};
+
+	const auto unit = ParseDurationUnit(suffix);
+
+	if (MultiplyOverflow(value, static_cast<scalar_t>(unit.count()), value) ||
+	    value > std::numeric_limits<Duration::rep>::max())
 		throw std::system_error{std::make_error_code(std::errc::result_out_of_range),
-					"Failed to parse number"};
+					"Value too large"};
 
-	return duration_cast<Duration>(std::chrono::seconds{seconds});
+	return Duration{value};
 }

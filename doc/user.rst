@@ -247,6 +247,29 @@ The Configuration File
 The :ref:`mpd.conf manpage <manpage_mpdconf>` contains general
 information about the :program:`MPD` configuration file.
 
+.. _config_duration:
+
+Durations
+^^^^^^^^^
+
+Settings which specify a duration take a non-negative integer,
+optionally followed by a unit suffix (without whitespace in between):
+
+- ``us``: microseconds
+- ``ms``: milliseconds
+- ``s``: seconds (the default if there is no suffix)
+- ``m`` or ``min``: minutes
+- ``h``: hours
+
+Fractional numbers are not allowed; use a smaller unit instead,
+e.g. ``1500ms`` instead of ``1.5s``.
+
+Example:
+
+.. code-block:: none
+
+    state_file_interval "5min"
+
 Configuring the music directory
 -------------------------------
 
@@ -911,8 +934,8 @@ The State File
      - Description
    * - **state_file PATH**
      - Specify the state file location. The parent directory must be writable by the :program:`MPD` user (+wx).
-   * - **state_file_interval SECONDS**
-     - Auto-save the state file this number of seconds after each state change. Defaults to 120 (2 minutes).
+   * - **state_file_interval DURATION**
+     - Auto-save the state file this long after each state change (see :ref:`durations <config_duration>`). Defaults to 2 minutes.
    * - **restore_paused yes|no**
      - If set to :samp:`yes`, then :program:`MPD` is put into pause mode instead of starting playback after startup. Default is :samp:`no`.
 

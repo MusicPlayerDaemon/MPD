@@ -40,6 +40,10 @@ std::size_t
 ParseSize(const char *s, std::size_t default_factor=1);
 
 /**
+ * Parse a non-negative integer with an optional unit suffix ("us",
+ * "ms", "s", "m"/"min", "h"); without a suffix, the number is in
+ * seconds.
+ *
  * Throws on error.
  */
 std::chrono::steady_clock::duration

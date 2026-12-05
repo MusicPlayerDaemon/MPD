@@ -7,8 +7,11 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <type_traits>
 
 using namespace std::chrono_literals;
 
@@ -155,11 +158,11 @@ TEST(ConfigParser, Duration)
 	EXPECT_EQ(ParseDuration("0"), std::chrono::steady_clock::duration::zero());
 	EXPECT_EQ(ParseDuration("1"), 1s);
 	EXPECT_EQ(ParseDuration("60"), 1min);
+	EXPECT_EQ(ParseDuration("1s"), 1s);
 
 	EXPECT_THROW(ParseDuration(""), std::runtime_error);
 	EXPECT_THROW(ParseDuration("abc"), std::runtime_error);
 	EXPECT_THROW(ParseDuration("1.5"), std::invalid_argument);
-	EXPECT_THROW(ParseDuration("1s"), std::invalid_argument);
 }
 
 TEST(ConfigParser, Negative)
@@ -179,4 +182,108 @@ TEST(ConfigParser, DurationOverflow)
 
 	EXPECT_THROW(ParseDuration(std::to_string(max_s + 1).c_str()), std::system_error);
 	EXPECT_THROW(ParseDuration("9223372036854775807"), std::system_error);
+}
+
+TEST(ConfigParser, DurationUnits)
+{
+	EXPECT_EQ(ParseDuration("0s"), std::chrono::steady_clock::duration::zero());
+	EXPECT_EQ(ParseDuration("0us"), std::chrono::steady_clock::duration::zero());
+	EXPECT_EQ(ParseDuration("42s"), 42s);
+	EXPECT_EQ(ParseDuration("2m"), 2min);
+	EXPECT_EQ(ParseDuration("2min"), 2min);
+	EXPECT_EQ(ParseDuration("3h"), 3h);
+	EXPECT_EQ(ParseDuration("250ms"), 250ms);
+	EXPECT_EQ(ParseDuration("1500ms"), 1500ms);
+	EXPECT_EQ(ParseDuration("500us"), 500us);
+
+	EXPECT_THROW(ParseDuration("1x"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1S"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1M"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1MIN"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1mi"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1mins"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1sec"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1ns"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1d"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1ss"), std::invalid_argument);
+
+	/* no whitespace allowed */
+	EXPECT_THROW(ParseDuration("1 "), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1 s"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1\tm"), std::invalid_argument);
+	EXPECT_THROW(ParseDuration("1s "), std::invalid_argument);
+	EXPECT_THROW(ParseDuration(" 1s"), std::runtime_error);
+
+	/* a unit without a number */
+	EXPECT_THROW(ParseDuration("s"), std::runtime_error);
+	EXPECT_THROW(ParseDuration("ms"), std::runtime_error);
+	EXPECT_THROW(ParseDuration("-1s"), std::system_error);
+}
+
+/**
+ * Returns the error message of ParseDuration().
+ */
+static std::string
+GetDurationError(std::string_view s)
+{
+	try {
+		ParseDuration(s);
+	} catch (const std::invalid_argument &e) {
+		return e.what();
+	}
+
+	return {};
+}
+
+TEST(ConfigParser, DurationFraction)
+{
+	/* fractional numbers get a special error message, not
+	   "Unknown unit suffix" */
+	EXPECT_NE(GetDurationError("1.5").find("Fractional"), std::string::npos);
+	EXPECT_NE(GetDurationError("1.5s").find("Fractional"), std::string::npos);
+	EXPECT_NE(GetDurationError("0.5ms").find("Fractional"), std::string::npos);
+	EXPECT_NE(GetDurationError("1.").find("Fractional"), std::string::npos);
+
+	EXPECT_NE(GetDurationError("1x").find("Unknown unit suffix"), std::string::npos);
+	EXPECT_NE(GetDurationError("1,5").find("Unknown unit suffix"), std::string::npos);
+}
+
+/**
+ * Check that the largest number of #D with the given unit suffix is
+ * accepted and the next one is rejected.
+ */
+template<typename D>
+static void
+TestDurationUnitMax(const char *suffix)
+{
+	using Duration = std::chrono::steady_clock::duration;
+	using std::chrono::duration_cast;
+
+	const auto max = duration_cast<D>(Duration::max()).count();
+	EXPECT_EQ(ParseDuration(std::to_string(max) + suffix), D{max});
+	EXPECT_THROW(ParseDuration(std::to_string(max + 1) + suffix),
+		     std::system_error);
+}
+
+TEST(ConfigParser, DurationUnitsOverflow)
+{
+	using Duration = std::chrono::steady_clock::duration;
+	using scalar_t = std::make_unsigned_t<Duration::rep>;
+	using std::chrono::duration_cast;
+
+	TestDurationUnitMax<std::chrono::seconds>("s");
+	TestDurationUnitMax<std::chrono::minutes>("m");
+	TestDurationUnitMax<std::chrono::minutes>("min");
+	TestDurationUnitMax<std::chrono::hours>("h");
+	TestDurationUnitMax<std::chrono::milliseconds>("ms");
+	TestDurationUnitMax<std::chrono::microseconds>("us");
+
+	/* the multiplication overflows the unsigned type */
+	constexpr scalar_t wrap_h = std::numeric_limits<scalar_t>::max() /
+		static_cast<scalar_t>(duration_cast<Duration>(1h).count()) + 1;
+	EXPECT_THROW(ParseDuration(std::to_string(wrap_h) + "h"),
+		     std::system_error);
+
+	EXPECT_THROW(ParseDuration("18446744073709551615h"), std::system_error);
+	EXPECT_THROW(ParseDuration("18446744073709551616s"), std::system_error);
 }
