@@ -43,4 +43,4 @@ ParseSize(const char *s, std::size_t default_factor=1);
  * Throws on error.
  */
 std::chrono::steady_clock::duration
-ParseDuration(const char *s);
+ParseDuration(std::string_view s);
