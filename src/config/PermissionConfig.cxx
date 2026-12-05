@@ -95,7 +95,7 @@ PermissionConfig::GetPermissionsFromAddress(SocketAddress _address) const noexce
 #endif
 
 std::optional<unsigned>
-PermissionConfig::GetPermissionFromPassword(const char *password) const noexcept
+PermissionConfig::GetPermissionFromPassword(std::string_view password) const noexcept
 {
 	auto i = passwords.find(password);
 	if (i == passwords.end())

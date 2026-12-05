@@ -52,7 +52,7 @@ public:
 	 * std::nullopt if the password is not accepted
 	 */
 	[[gnu::pure]]
-	std::optional<unsigned> GetPermissionFromPassword(const char *password) const noexcept;
+	std::optional<unsigned> GetPermissionFromPassword(std::string_view password) const noexcept;
 
 #ifdef HAVE_UN
 	[[gnu::const]]
