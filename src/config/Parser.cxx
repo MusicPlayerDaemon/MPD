@@ -166,13 +166,15 @@ ParseDuration(std::string_view s)
 {
 	// TODO: allow unit suffixes
 	using Duration = std::chrono::steady_clock::duration;
+	using scalar_t = std::make_unsigned_t<Duration::rep>;
 	using std::chrono::duration_cast;
 
-	const std::chrono::seconds seconds{ParseIntegerOrThrow<std::chrono::seconds::rep>(s)};
-	if (seconds > duration_cast<std::chrono::seconds>(Duration::max()) ||
-	    seconds < duration_cast<std::chrono::seconds>(Duration::min()))
+	constexpr std::chrono::seconds max_seconds = duration_cast<std::chrono::seconds>(Duration::max());
+
+	const scalar_t seconds = ParseIntegerOrThrow<scalar_t>(s);
+	if (seconds > static_cast<scalar_t>(max_seconds.count()))
 		throw std::system_error{std::make_error_code(std::errc::result_out_of_range),
 					"Failed to parse number"};
 
-	return duration_cast<Duration>(seconds);
+	return duration_cast<Duration>(std::chrono::seconds{seconds});
 }
