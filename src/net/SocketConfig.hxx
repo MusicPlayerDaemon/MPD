@@ -107,6 +107,8 @@ struct SocketConfig {
 	 * Create a listening socket.
 	 *
 	 * Throws exception on error.
+	 *
+	 * @param type the socket type, e.g. SOCK_STREAM
 	 */
 	UniqueSocketDescriptor Create(int type) const;
 };
