@@ -10,14 +10,6 @@
 struct ConfigData;
 class SocketAddress;
 
-static constexpr unsigned PERMISSION_NONE = 0;
-static constexpr unsigned PERMISSION_READ = 1;
-static constexpr unsigned PERMISSION_ADD = 2;
-static constexpr unsigned PERMISSION_CONTROL = 4;
-static constexpr unsigned PERMISSION_ADMIN = 8;
-static constexpr unsigned PERMISSION_PLAYER = 16;
-static constexpr unsigned PERMISSION_OUTPUT = 32;
-
 /**
  * @return the permissions for the given password or std::nullopt if
  * the password is not accepted

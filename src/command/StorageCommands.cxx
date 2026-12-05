@@ -8,7 +8,6 @@
 #include "client/Client.hxx"
 #include "client/Response.hxx"
 #include "Instance.hxx"
-#include "Permission.hxx"
 #include "storage/Registry.hxx"
 #include "storage/StoragePlugin.hxx"
 #include "storage/CompositeStorage.hxx"
@@ -20,6 +19,7 @@
 #include "protocol/IdleFlags.hxx"
 #include "protocol/Verify.hxx"
 #include "uri/Util.hxx"
+#include "Permissions.hxx"
 
 #include <fmt/format.h>
 

@@ -3,7 +3,7 @@
 
 #include "Listener.hxx"
 #include "Client.hxx"
-#include "Permission.hxx"
+#include "config/PermissionConfig.hxx"
 #include "net/Features.hxx" // for HAVE_TCP, HAVE_UN
 #include "net/PeerCredentials.hxx"
 #include "net/UniqueSocketDescriptor.hxx"

@@ -19,7 +19,6 @@
 #include "PartitionCommands.hxx"
 #include "FingerprintCommands.hxx"
 #include "OtherCommands.hxx"
-#include "Permission.hxx"
 #include "tag/Type.hxx"
 #include "Partition.hxx"
 #include "Instance.hxx"
@@ -29,6 +28,7 @@
 #include "util/Tokenizer.hxx"
 #include "util/StaticVector.hxx"
 #include "util/StringAPI.hxx"
+#include "Permissions.hxx"
 
 #ifdef ENABLE_SQLITE
 #include "StickerCommands.hxx"

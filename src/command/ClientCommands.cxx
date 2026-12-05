@@ -3,11 +3,11 @@
 
 #include "ClientCommands.hxx"
 #include "Request.hxx"
-#include "Permission.hxx"
 #include "client/Client.hxx"
 #include "client/Response.hxx"
 #include "TagPrint.hxx"
 #include "client/StringNormalization.hxx"
+#include "config/PermissionConfig.hxx"
 #include "tag/ParseName.hxx"
 #include "tag/Type.hxx"
 #include "util/StringAPI.hxx"
