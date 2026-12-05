@@ -103,6 +103,7 @@ jobs:
             libnfs-dev \
             libupnp-dev \
             libsqlite3-dev \
+            libsodium-dev \
             libchromaprint-dev \
             libgcrypt20-dev
 
@@ -118,6 +119,7 @@ jobs:
             -Dtest=true \
             -Dsystemd=enabled \
             -Dpcre=enabled \
+            -Dsodium=enabled \
             --wrap-mode nofallback \
             ${{ matrix.meson_options }} \
             output/full
@@ -186,6 +188,7 @@ jobs:
               libvorbis
               faad2
               sqlite
+              libsodium
               wavpack
               libmpdclient
             meson_options: --force-fallback-for=fmt,gtest
@@ -218,6 +221,7 @@ jobs:
             -Dnlohmann_json=enabled \
             -Dtest=true \
             -Dpcre=enabled \
+            -Dsodium=enabled \
             --wrap-mode nofallback \
             ${{ matrix.meson_options }} \
             output/full
@@ -288,6 +292,7 @@ jobs:
             libsamplerate:p
             libshout:p
             libsndfile:p
+            libsodium:p
             libsoxr:p
             libvorbis:p
             meson:p
@@ -323,6 +328,7 @@ jobs:
             -Dupnp=disabled \
             -Dwavpack=disabled \
             -Dzzip=disabled \
+            -Dsodium=enabled \
             -Dtest=true \
             "${{github.workspace}}/build"
 
