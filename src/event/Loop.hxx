@@ -11,6 +11,10 @@
 #include "util/IntrusiveList.hxx"
 #include "event/config.h"
 
+#ifdef ENABLE_EVENT_LOOP_STATS
+#include "Stats.hxx"
+#endif
+
 #ifndef NO_FINE_TIMER_EVENT
 #include "TimerList.hxx"
 #endif // NO_FINE_TIMER_EVENT
@@ -106,6 +110,10 @@ class EventLoop final
 	std::unique_ptr<UringPoll> uring_poll;
 #endif // HAVE_URING
 
+#ifdef ENABLE_EVENT_LOOP_STATS
+	EventLoopStats stats;
+#endif
+
 #ifdef HAVE_THREADED_EVENT_LOOP
 #if defined(USE_EVENTFD) && defined(HAVE_URING)
 	class UringWake;
@@ -183,6 +191,12 @@ public:
 
 	EventLoop(const EventLoop &other) = delete;
 	EventLoop &operator=(const EventLoop &other) = delete;
+
+#ifdef ENABLE_EVENT_LOOP_STATS
+	const auto &GetStats() const noexcept {
+		return stats;
+	}
+#endif
 
 	const auto &GetSteadyClockCache() const noexcept {
 		return steady_clock_cache;
