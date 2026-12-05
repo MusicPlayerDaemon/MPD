@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The Music Player Daemon Project
 
-#include "config.h"
 #include "Permission.hxx"
 #include "config/Param.hxx"
 #include "config/Data.hxx"
