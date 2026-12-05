@@ -3,6 +3,7 @@
 
 #include "ClientCommands.hxx"
 #include "Request.hxx"
+#include "Instance.hxx"
 #include "client/Client.hxx"
 #include "client/Response.hxx"
 #include "TagPrint.hxx"
@@ -44,7 +45,7 @@ handle_binary_limit(Client &client, Request args,
 CommandResult
 handle_password(Client &client, Request args, Response &r)
 {
-	const auto permission = GetPermissionFromPassword(args.front());
+	const auto permission = client.GetInstance().permissions.GetPermissionFromPassword(args.front());
 	if (!permission) {
 		r.Error(ACK_ERROR_PASSWORD, "incorrect password");
 		return CommandResult::ERROR;

@@ -5,34 +5,64 @@
 
 #include "net/Features.hxx" // for HAVE_TCP, HAVE_UN
 
+#ifdef HAVE_TCP
+#include "net/MaskedInetAddress.hxx"
+#endif
+
+#include <map>
 #include <optional>
+#include <string>
+
+#ifdef HAVE_TCP
+#include <forward_list>
+#endif
 
 struct ConfigData;
 class SocketAddress;
 
-/**
- * @return the permissions for the given password or std::nullopt if
- * the password is not accepted
- */
-[[gnu::pure]]
-std::optional<unsigned>
-GetPermissionFromPassword(const char *password) noexcept;
+class PermissionConfig {
+	std::map<std::string, unsigned, std::less<>> passwords;
 
-[[gnu::const]]
-unsigned
-getDefaultPermissions() noexcept;
+#ifdef HAVE_TCP
+	struct HostPermissions {
+		MaskedInetAddress address;
+
+		unsigned permissions;
+	};
+
+	std::forward_list<HostPermissions> host_permissions;
+#endif
 
 #ifdef HAVE_UN
-[[gnu::const]]
-unsigned
-GetLocalPermissions() noexcept;
+	unsigned local_permissions;
+#endif
+
+	unsigned default_permissions;
+
+public:
+	[[nodiscard]]
+	explicit PermissionConfig(const ConfigData &config);
+
+	unsigned GetDefaultPermissions() const noexcept {
+		return default_permissions;
+	}
+
+	/**
+	 * @return the permissions for the given password or
+	 * std::nullopt if the password is not accepted
+	 */
+	[[gnu::pure]]
+	std::optional<unsigned> GetPermissionFromPassword(const char *password) const noexcept;
+
+#ifdef HAVE_UN
+	[[gnu::const]]
+	unsigned GetLocalPermissions() const noexcept {
+		return local_permissions;
+	}
 #endif
 
 #ifdef HAVE_TCP
-[[gnu::pure]]
-int
-GetPermissionsFromAddress(SocketAddress address) noexcept;
+	[[gnu::pure]]
+	int GetPermissionsFromAddress(SocketAddress address) const noexcept;
 #endif
-
-void
-initPermissions(const ConfigData &config);
+};

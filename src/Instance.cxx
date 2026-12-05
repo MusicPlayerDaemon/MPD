@@ -42,7 +42,8 @@
 
 #endif
 
-Instance::Instance() = default;
+Instance::Instance(const ConfigData &raw_config)
+	:permissions(raw_config) {}
 
 Instance::~Instance() noexcept
 {

@@ -5,6 +5,7 @@
 #define MPD_INSTANCE_HXX
 
 #include "config.h"
+#include "config/PermissionConfig.hxx"
 #include "output/AllOutputs.hxx"
 #include "db/Features.hxx" // for ENABLE_DATABASE
 #include "event/Loop.hxx"
@@ -74,6 +75,8 @@ struct Instance final
 	, public RemoteTagCacheHandler
 #endif
 {
+	const PermissionConfig permissions;
+
 	/**
 	 * A thread running an #EventLoop for non-blocking (bulk) I/O.
 	 */
@@ -145,7 +148,7 @@ struct Instance final
 	bool inhibit_idle = false;
 #endif
 
-	Instance();
+	explicit Instance(const ConfigData &raw_config);
 	~Instance() noexcept;
 
 	/**

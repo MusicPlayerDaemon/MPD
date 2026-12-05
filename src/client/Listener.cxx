@@ -3,6 +3,8 @@
 
 #include "Listener.hxx"
 #include "Client.hxx"
+#include "Instance.hxx"
+#include "Partition.hxx"
 #include "config/PermissionConfig.hxx"
 #include "net/Features.hxx" // for HAVE_TCP, HAVE_UN
 #include "net/PeerCredentials.hxx"
@@ -10,22 +12,23 @@
 #include "net/SocketAddress.hxx"
 
 static unsigned
-GetPermissions(SocketAddress address, const SocketPeerCredentials cred) noexcept
+GetPermissions(const PermissionConfig &config,
+	       SocketAddress address, const SocketPeerCredentials cred) noexcept
 {
 	(void)cred; // TODO: implement option to derive permissions from uid
 
 #ifdef HAVE_UN
 	if (address.GetFamily() == AF_LOCAL)
-		return GetLocalPermissions();
+		return config.GetLocalPermissions();
 #endif
 
 #ifdef HAVE_TCP
-	if (int permissions = GetPermissionsFromAddress(address);
+	if (int permissions = config.GetPermissionsFromAddress(address);
 	    permissions >= 0)
 		return permissions;
 #endif
 
-	return getDefaultPermissions();
+	return config.GetDefaultPermissions();
 }
 
 void
@@ -36,5 +39,5 @@ ClientListener::OnAccept(UniqueSocketDescriptor fd,
 
 	client_new(GetEventLoop(), partition,
 		   std::move(fd), address, cred,
-		   GetPermissions(address, cred));
+		   GetPermissions(partition.instance.permissions, address, cred));
 }
