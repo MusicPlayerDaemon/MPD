@@ -5,6 +5,7 @@ ver 0.26 (not yet released)
   - vorbis: report the bit rate
 * configuration
   - allow unit suffixes in durations
+  - allow specifying passwords as Argon2id hash
 * unix
   - remove the settings "user" and "group"
   - remove the daemonization code

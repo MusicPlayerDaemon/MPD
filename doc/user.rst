@@ -94,6 +94,7 @@ dependencies on Debian Trixie:
       libupnp-dev \
       libavahi-client-dev \
       libsqlite3-dev \
+      libsodium-dev \
       libsystemd-dev \
       libgtest-dev \
       libicu-dev \
@@ -873,6 +874,16 @@ with a certain IP address (which may have a subnet mask).
 
 :code:`password` allows the client to send a password to gain other permissions. This option may be specified multiple times with different passwords.
 
+Instead of the plain-text password, the configuration may contain
+an `Argon2id <https://en.wikipedia.org/wiki/Argon2>`__ hash of it
+(i.e. a string starting with ``$argon2id$``).  This requires
+:program:`MPD` to be built with `libsodium
+<https://libsodium.org/>`__ (compile-time configure option
+:code:`-Dsodium=...`).  A hash can be generated with the
+:program:`argon2` command-line tool::
+
+    echo -n "the_hashed_password" | argon2 "$(openssl rand -base64 16)" -id -e
+
 Note that the :code:`password` option is not secure: passwords are sent in clear-text over the connection, and the client cannot verify the server's identity.
 
 Example:
@@ -886,6 +897,7 @@ Example:
     host_permissions "fe80::/16 read"
     password "the_password@read,add,control"
     password "the_admin_password@read,add,control,admin"
+    password "$argon2id$v=19$m=4096,t=3,p=1$NWpQMzQ4c0x2TE85YnMrZy9rcEZ3Zz09$lB9vyqsrSgUIwrth6vfpk/DMWFt9wJKIyYgBYiURlbc@read,add,control,admin"
 
 Other Settings
 --------------

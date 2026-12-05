@@ -197,6 +197,7 @@ option('icu', type: 'feature', description: 'Use libicu for Unicode')
 option('iconv', type: 'feature', description: 'Use iconv() for character set conversion')
 option('nlohmann_json', type: 'feature', description: 'nlohmann_json for JSON support')
 option('pcre', type: 'feature', description: 'Enable regular expression support (using libpcre)')
+option('sodium', type: 'feature', description: 'libsodium (for Argon2id password hashes)')
 option('sqlite', type: 'feature', description: 'SQLite database support (for stickers)')
 option('zlib', type: 'feature', description: 'zlib support (for database compression)')
 

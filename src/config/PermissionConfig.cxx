@@ -16,7 +16,23 @@
 
 #include <utility>
 
+#ifdef HAVE_LIBSODIUM
+#include <sodium/crypto_pwhash_argon2id.h>
+#endif
+
+using std::string_view_literals::operator""sv;
+
 static constexpr char PERMISSION_PASSWORD_CHAR = '@';
+
+#ifdef HAVE_LIBSODIUM
+
+static constexpr bool
+IsArgon2id(std::string_view s) noexcept
+{
+	return s.starts_with("$argon2id$"sv);
+}
+
+#endif
 
 PermissionConfig::PermissionConfig(const ConfigData &config)
 	:default_permissions(PERMISSION_READ | PERMISSION_ADD |
@@ -34,7 +50,13 @@ PermissionConfig::PermissionConfig(const ConfigData &config)
 				throw FmtRuntimeError("{:?} not found in password string",
 						      PERMISSION_PASSWORD_CHAR);
 
-			passwords.emplace(password, ParsePermissions(permissions));
+#ifdef HAVE_LIBSODIUM
+			if (IsArgon2id(password))
+				argon2id_permissions.emplace_front(password,
+								   ParsePermissions(permissions));
+			else
+#endif
+				passwords.emplace(password, ParsePermissions(permissions));
 		});
 	}
 
@@ -97,9 +119,15 @@ PermissionConfig::GetPermissionsFromAddress(SocketAddress _address) const noexce
 std::optional<unsigned>
 PermissionConfig::GetPermissionFromPassword(std::string_view password) const noexcept
 {
-	auto i = passwords.find(password);
-	if (i == passwords.end())
-		return std::nullopt;
+	if (const auto i = passwords.find(password); i != passwords.end())
+		return i->second;
 
-	return i->second;
+#ifdef HAVE_LIBSODIUM
+	for (const auto &i : argon2id_permissions)
+		if (crypto_pwhash_argon2id_str_verify(i.argon2id.c_str(),
+						      password.data(), password.size()) == 0)
+			return i.permissions;
+#endif
+
+	return std::nullopt;
 }

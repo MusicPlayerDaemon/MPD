@@ -324,6 +324,9 @@ inc = include_directories(
 
 subdir('src/lib/fmt')
 
+libsodium = dependency('libsodium', version: '>= 1.0.16', required: get_option('sodium'))
+conf.set('HAVE_LIBSODIUM', libsodium.found())
+
 log = static_library(
   'log',
   'src/Log.cxx',
@@ -655,6 +658,7 @@ mpd = build_target(
     fmt_dep,
     protocol_dep,
     uri_dep,
+    libsodium,
   ],
   link_args: link_args,
   build_by_default: not get_option('fuzzer'),
