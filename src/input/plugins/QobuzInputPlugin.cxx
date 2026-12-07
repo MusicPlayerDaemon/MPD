@@ -120,8 +120,6 @@ QobuzInputStream::OnQobuzTrackError(std::exception_ptr e) noexcept
 static void
 InitQobuzInput(EventLoop &event_loop, const ConfigBlock &block)
 {
-	GlobalInitMD5();
-
 	const char *base_url = block.GetBlockValue("base_url",
 						   "https://www.qobuz.com/api.json/0.2/");
 

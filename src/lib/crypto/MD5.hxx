@@ -6,9 +6,6 @@
 #include <array>
 #include <span>
 
-void
-GlobalInitMD5() noexcept;
-
 [[gnu::pure]]
 std::array<std::byte, 16>
 MD5(std::span<const std::byte> input) noexcept;

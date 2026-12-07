@@ -42,7 +42,7 @@ if qobuz_feature.disabled()
 else
   enable_qobuz = curl_dep.found() and nlohmann_json_dep.found() and crypto_md5_dep.found()
   if not enable_qobuz and qobuz_feature.enabled()
-    error('Qobuz requires CURL, nlohmann_json and libgcrypt')
+    error('Qobuz requires CURL, nlohmann_json and OpenSSL')
   endif
 endif
 input_features.set('ENABLE_QOBUZ', enable_qobuz)

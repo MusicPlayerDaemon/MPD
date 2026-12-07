@@ -99,7 +99,7 @@ dependencies on Debian Trixie:
       libgtest-dev \
       libicu-dev \
       libchromaprint-dev \
-      libgcrypt20-dev \
+      libssl-dev \
       libsystemd-dev \
       libpipewire-0.3-dev
       

@@ -105,7 +105,7 @@ jobs:
             libsqlite3-dev \
             libsodium-dev \
             libchromaprint-dev \
-            libgcrypt20-dev
+            libssl-dev
 
       - id: cache-ccache
         uses: hendrikmuhs/ccache-action@v1.2

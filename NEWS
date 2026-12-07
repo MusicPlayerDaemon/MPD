@@ -14,6 +14,8 @@ ver 0.26 (not yet released)
   - add a sysusers.d file creating user "mpd"
   - add "User=mpd"
 * split permission "output" from "admin"
+* input
+  - qobuz: use OpenSSL instead of libgcrypt for request signatures
 
 ver 0.25.2 (not yet released)
 * decoder

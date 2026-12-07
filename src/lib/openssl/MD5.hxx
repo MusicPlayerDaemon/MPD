@@ -6,10 +6,10 @@
 #include <array>
 #include <span>
 
-namespace Gcrypt {
+namespace OpenSSL {
 
 [[gnu::pure]]
 std::array<std::byte, 16>
 MD5(std::span<const std::byte> input) noexcept;
 
-} // namespace Gcrypt
+} // namespace OpenSSL

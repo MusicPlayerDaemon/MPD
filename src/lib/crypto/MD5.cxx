@@ -10,19 +10,8 @@ extern "C" {
 #include <libavutil/md5.h>
 }
 #else
-#include "lib/gcrypt/MD5.hxx"
-#include "lib/gcrypt/Init.hxx"
+#include "lib/openssl/MD5.hxx"
 #endif
-
-void
-GlobalInitMD5() noexcept
-{
-#ifdef HAVE_LIBAVUTIL
-	/* no initialization necessary */
-#else
-	Gcrypt::Init();
-#endif
-}
 
 std::array<std::byte, 16>
 MD5(std::span<const std::byte> input) noexcept
@@ -33,7 +22,7 @@ MD5(std::span<const std::byte> input) noexcept
 		   (const uint8_t *)input.data(), input.size());
 	return result;
 #else
-	return Gcrypt::MD5(input);
+	return OpenSSL::MD5(input);
 #endif
 }
 
