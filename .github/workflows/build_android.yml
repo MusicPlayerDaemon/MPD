@@ -124,3 +124,10 @@ jobs:
           cd ./android
           export JAVA_HOME=$JAVA_HOME_17_X64
           ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: mpd-android-${{matrix.abi}}
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
