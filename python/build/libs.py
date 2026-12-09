@@ -58,8 +58,8 @@ libopenmpt = AutotoolsProject(
 )
 
 wildmidi = CmakeProject(
-    'https://github.com/Mindwerks/wildmidi/releases/download/wildmidi-0.5.0/wildmidi-0.5.0.tar.gz',
-    '84a0d75fa2ea818995a57a7ccbfdda8c1042a39f388d5561b767a2c275b1b1eb',
+    'https://github.com/Mindwerks/wildmidi/releases/download/wildmidi-0.5.1/wildmidi-0.5.1.tar.gz',
+    '43d546315612a81669bae9875e3b7819b03c5ace9d42feb8da5c8e632a98ad8c',
     'lib/libWildMidi.a',
     [
         '-DBUILD_SHARED_LIBS=OFF',
