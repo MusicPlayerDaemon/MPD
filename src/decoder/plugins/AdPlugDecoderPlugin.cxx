@@ -13,6 +13,7 @@
 #include <adplug/emuopl.h>
 
 #include <cassert>
+#include <memory>
 
 static constexpr Domain adplug_domain("adplug");
 
@@ -36,7 +37,7 @@ adplug_file_decode(DecoderClient &client, Path path_fs)
 	CEmuopl opl(sample_rate, true, true);
 	opl.init();
 
-	CPlayer *player = CAdPlug::factory(path_fs.c_str(), &opl);
+	const std::unique_ptr<CPlayer> player{CAdPlug::factory(path_fs.c_str(), &opl)};
 	if (player == nullptr)
 		return;
 
@@ -59,8 +60,6 @@ adplug_file_decode(DecoderClient &client, Path path_fs)
 					 std::span{buffer},
 					 0);
 	} while (cmd == DecoderCommand::NONE);
-
-	delete player;
 }
 
 static void
