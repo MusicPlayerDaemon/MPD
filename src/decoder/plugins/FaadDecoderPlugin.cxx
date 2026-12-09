@@ -119,6 +119,18 @@ AdtsFindFrame(DecoderBuffer &buffer) noexcept
 			continue;
 		}
 
+		/* if another frame header follows, this is not just
+		   a sync word inside frame data (e.g. after seeking);
+		   at the end of the stream, this cannot be checked */
+		if (const auto next = FromBytesStrict<const uint8_t>(buffer.Need(frame_length + 6));
+		    next.empty())
+			r = FromBytesStrict<const uint8_t>(buffer.Read());
+		else if (AdtsCheckFrame(next.data() + frame_length) == 0) {
+			buffer.Consume(1);
+			continue;
+		} else
+			r = next;
+
 		/* found a full frame! */
 		return r.first(frame_length);
 	}
