@@ -1,5 +1,6 @@
 ver 0.25.2 (not yet released)
 * decoder
+  - fix truncated end of streams with unknown size
   - adplug: fix playback speed
   - faad: fix playback of 5.0/5.1 files and channel order of 3.0 files
   - faad: fix channel count of 7.1 files in database
