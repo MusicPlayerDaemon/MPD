@@ -54,7 +54,7 @@ adplug_file_decode(DecoderClient &client, Path path_fs)
 	const AudioFormat audio_format(sample_rate, SampleFormat::S16, 2);
 	assert(audio_format.IsValid());
 
-	client.Ready(audio_format, false,
+	client.Ready(audio_format, true,
 		     SongTime::FromMS(player->songlength()));
 
 	/* the number of frames which remain to be rendered for the
@@ -77,9 +77,14 @@ adplug_file_decode(DecoderClient &client, Path path_fs)
 		opl.update(buffer, n_frames);
 		frames -= n_frames;
 
-		if (client.SubmitAudio(nullptr,
-				       std::span{buffer, n_frames * 2},
-				       0) != DecoderCommand::NONE)
+		const auto cmd = client.SubmitAudio(nullptr,
+						    std::span{buffer, n_frames * 2},
+						    0);
+		if (cmd == DecoderCommand::SEEK) {
+			player->seek(client.GetSeekTime().ToMS());
+			frames = 0;
+			client.CommandFinished();
+		} else if (cmd != DecoderCommand::NONE)
 			break;
 	}
 }
