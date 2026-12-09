@@ -14,6 +14,7 @@ ver 0.25.2 (not yet released)
   - mikmod: enable suffixes "669", "okt" and "umx"
   - openmpt: let other plugins try files which libopenmpt cannot load
   - openmpt: allow seeking in modules from non-seekable streams
+  - openmpt: consider "repeat_count" in the song duration and when seeking
 * filter
   - fix data loss in filter chains
 

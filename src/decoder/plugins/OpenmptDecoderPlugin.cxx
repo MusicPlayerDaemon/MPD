@@ -12,6 +12,7 @@
 
 #include <libopenmpt/libopenmpt.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <optional>
 
@@ -48,6 +49,20 @@ openmpt_decoder_init(const ConfigBlock &block)
 #endif
 
 	return true;
+}
+
+/**
+ * Calculate the playback duration from the duration of one pass
+ * (libopenmpt does not consider the repeat count).
+ */
+static SignedSongTime
+GetDuration(double pass_duration) noexcept
+{
+	if (openmpt_repeat_count < 0)
+		/* repeat forever */
+		return SignedSongTime::Negative();
+
+	return SignedSongTime::FromS(pass_duration * (openmpt_repeat_count + 1));
 }
 
 static void
@@ -99,8 +114,9 @@ mod_decode(DecoderClient &client, InputStream &is)
 	static constexpr AudioFormat audio_format(OPENMPT_SAMPLE_RATE, SampleFormat::FLOAT, channels);
 	assert(audio_format.IsValid());
 
-	client.Ready(audio_format, true,
-		     SongTime::FromS(mod.get_duration_seconds()));
+	const double pass_duration = mod.get_duration_seconds();
+
+	client.Ready(audio_format, true, GetDuration(pass_duration));
 
 	DecoderCommand cmd;
 	do {
@@ -116,7 +132,16 @@ mod_decode(DecoderClient &client, InputStream &is)
 					 0);
 
 		if (cmd == DecoderCommand::SEEK) {
-			mod.set_position_seconds(client.GetSeekTime().ToS());
+			/* libopenmpt can only seek within one
+			   pass, and seeking resets its repeat
+			   counter */
+			const double t = client.GetSeekTime().ToDoubleS();
+			const int pass = pass_duration > 0
+				? static_cast<int>(t / pass_duration)
+				: 0;
+			mod.set_position_seconds(t - pass * pass_duration);
+			if (openmpt_repeat_count > 0)
+				mod.set_repeat_count(std::max(openmpt_repeat_count - pass, 0));
 			client.CommandFinished();
 		}
 
@@ -134,7 +159,9 @@ try {
 
 	openmpt::module mod(buffer.data(), buffer.size());
 
-	handler.OnDuration(SongTime::FromS(mod.get_duration_seconds()));
+	if (const auto duration = GetDuration(mod.get_duration_seconds());
+	    !duration.IsNegative())
+		handler.OnDuration(SongTime{duration});
 
 	/* Tagging */
 	handler.OnTag(TAG_TITLE, mod.get_metadata("title").c_str());
