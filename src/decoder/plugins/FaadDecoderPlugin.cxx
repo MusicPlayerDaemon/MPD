@@ -204,8 +204,9 @@ ScanFaadSong(DecoderBuffer &buffer, InputStream &is) noexcept
 	if (data.size() >= 10 && !memcmp(data.data(), "ID3", 3)) {
 		/* skip the ID3 tag */
 
-		tagsize = (data[6] << 21) | (data[7] << 14) |
-		    (data[8] << 7) | (data[9] << 0);
+		/* "synchsafe" integer: 7 bits per byte */
+		tagsize = ((data[6] & 0x7f) << 21) | ((data[7] & 0x7f) << 14) |
+		    ((data[8] & 0x7f) << 7) | (data[9] & 0x7f);
 
 		tagsize += 10;
 
