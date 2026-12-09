@@ -5,6 +5,7 @@ ver 0.25.2 (not yet released)
   - upnp: use the first resource of an item (the original, not a transcoded variant)
   - upnp: fix searching with negated, regular expression and "contains" filters
   - upnp: fix searching with filters which cannot be translated to UPnP (e.g. "modified-since")
+  - upnp: fix "any" searches on servers which can search all properties
 * neighbor
   - upnp: notify clients about expired servers
 * archive

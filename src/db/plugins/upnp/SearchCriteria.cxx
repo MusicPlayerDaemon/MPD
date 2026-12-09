@@ -7,6 +7,8 @@
 #include "song/TagSongFilter.hxx"
 #include "tag/Table.hxx"
 
+#include <algorithm>
+
 /**
  * Double-quote a string, adding internal backslash escaping.
  */
@@ -70,15 +72,29 @@ BuildSearchCriteria(const SongFilter &filter,
 				}
 				cond += '(';
 				bool first(true);
-				for (const auto& cap : searchcaps) {
+				const auto append = [&](std::string_view property){
 					if (first)
 						first = false;
 					else
 						cond += " or ";
-					cond += cap;
+					cond += property;
 					cond += op;
 					dquote(cond, t->GetValue().c_str());
+				};
+
+				if (std::find(searchcaps.begin(), searchcaps.end(), "*") != searchcaps.end()) {
+					/* the server can search all
+					   properties; "*" is not a
+					   property name, so use the text
+					   properties we know */
+					for (const auto *i = upnp_tags; i->name != nullptr; ++i)
+						if (i->type != TAG_TRACK)
+							append(i->name);
+				} else {
+					for (const auto &cap : searchcaps)
+						append(cap);
 				}
+
 				cond += ')';
 				continue;
 			}
