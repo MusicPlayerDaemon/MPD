@@ -12,6 +12,7 @@ ver 0.25.2 (not yet released)
   - mikmod: refuse to play in two partitions at the same time
   - mikmod: don't add an empty "Title" tag
   - mikmod: enable suffixes "669", "okt" and "umx"
+  - openmpt: let other plugins try files which libopenmpt cannot load
 * filter
   - fix data loss in filter chains
 

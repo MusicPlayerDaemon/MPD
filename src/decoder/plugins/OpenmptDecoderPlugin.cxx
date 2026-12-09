@@ -13,6 +13,7 @@
 #include <libopenmpt/libopenmpt.hpp>
 
 #include <cassert>
+#include <optional>
 
 static constexpr Domain openmpt_domain("openmpt");
 
@@ -60,7 +61,17 @@ mod_decode(DecoderClient &client, InputStream &is)
 		return;
 	}
 
-	openmpt::module mod(buffer.data(), buffer.size());
+	std::optional<openmpt::module> m;
+	try {
+		m.emplace(buffer.data(), buffer.size());
+	} catch (...) {
+		/* not a module supported by libopenmpt; let other
+		   plugins try */
+		LogError(std::current_exception(), "libopenmpt failed");
+		return;
+	}
+
+	auto &mod = *m;
 
 	/* alter settings */
 	mod.set_repeat_count(openmpt_repeat_count);
