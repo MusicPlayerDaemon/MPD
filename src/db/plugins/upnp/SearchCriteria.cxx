@@ -29,6 +29,29 @@ dquote(std::string &out, const char *in) noexcept
 	out.push_back('"');
 }
 
+/**
+ * Determine the UPnP operator for the given filter.  The results are
+ * filtered by DatabaseSelection::Match() later, so the criterion may
+ * be broader than the filter, but not narrower.
+ *
+ * @return the operator or nullptr if the filter cannot be expressed
+ */
+[[gnu::pure]]
+static const char *
+GetOperator(const StringFilter &filter) noexcept
+{
+	if (filter.IsNegated() || filter.IsRegex())
+		return nullptr;
+
+	if (filter.GetPosition() == StringFilter::Position::FULL &&
+	    !filter.GetFoldCase())
+		return " = ";
+
+	/* UPnP has no "starts with" operator, and its comparisons
+	   may be case-sensitive */
+	return " contains ";
+}
+
 std::string
 BuildSearchCriteria(const SongFilter &filter,
 		    const std::forward_list<std::string> &searchcaps)
@@ -36,6 +59,10 @@ BuildSearchCriteria(const SongFilter &filter,
 	std::string cond;
 	for (const auto &item : filter.GetItems()) {
 		if (auto t = dynamic_cast<const TagSongFilter *>(item.get())) {
+			const char *const op = GetOperator(t->GetFilter());
+			if (op == nullptr)
+				continue;
+
 			auto tag = t->GetTagType();
 			if (tag == TAG_NUM_OF_ITEM_TYPES) {
 				if (!cond.empty()) {
@@ -49,11 +76,7 @@ BuildSearchCriteria(const SongFilter &filter,
 					else
 						cond += " or ";
 					cond += cap;
-					if (t->GetFoldCase()) {
-						cond += " contains ";
-					} else {
-						cond += " = ";
-					}
+					cond += op;
 					dquote(cond, t->GetValue().c_str());
 				}
 				cond += ')';
@@ -71,17 +94,7 @@ BuildSearchCriteria(const SongFilter &filter,
 				cond += " and ";
 			}
 			cond += name;
-
-			/* FoldCase doubles up as contains/equal
-			   switch. UpNP search is supposed to be
-			   case-insensitive, but at least some servers
-			   have the same convention as mpd (e.g.:
-			   minidlna) */
-			if (t->GetFoldCase()) {
-				cond += " contains ";
-			} else {
-				cond += " = ";
-			}
+			cond += op;
 			dquote(cond, t->GetValue().c_str());
 		}
 
