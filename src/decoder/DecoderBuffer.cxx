@@ -56,3 +56,17 @@ DecoderBuffer::Skip(size_t nbytes) noexcept
 
 	return decoder_skip(client, is, nbytes);
 }
+
+bool
+DecoderBuffer::Seek(offset_type offset) noexcept
+{
+	if (const offset_type start = GetOffset();
+	    offset >= start && offset <= is.GetOffset()) {
+		/* the new offset is inside the buffer */
+		buffer.Consume(offset - start);
+		return true;
+	}
+
+	buffer.Clear();
+	return decoder_seek(client, is, offset);
+}

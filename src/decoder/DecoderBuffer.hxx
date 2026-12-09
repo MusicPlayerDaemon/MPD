@@ -99,4 +99,13 @@ public:
 	 */
 	[[nodiscard]]
 	bool Skip(size_t nbytes) noexcept;
+
+	/**
+	 * Seek to the specified offset.
+	 *
+	 * @param offset the new absolute stream offset
+	 * @return true on success, false on error or decoder command
+	 */
+	[[nodiscard]]
+	bool Seek(offset_type offset) noexcept;
 };
