@@ -131,7 +131,7 @@ if libmpcdec_dep.found()
   decoder_plugins_sources += 'MpcdecDecoderPlugin.cxx'
 endif
 
-libmpg123_dep = dependency('libmpg123', required: get_option('mpg123'))
+libmpg123_dep = dependency('libmpg123', version: '>= 1.31.2', required: get_option('mpg123'))
 decoder_features.set('ENABLE_MPG123', libmpg123_dep.found())
 if libmpg123_dep.found()
   decoder_plugins_sources += 'Mpg123DecoderPlugin.cxx'
