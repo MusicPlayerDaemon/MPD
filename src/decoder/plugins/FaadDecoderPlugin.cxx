@@ -239,12 +239,7 @@ ScanFaadSong(DecoderBuffer &buffer, InputStream &is) noexcept
 
 		info.duration = AdtsSongDuration(buffer, info.sample_rate);
 
-		try {
-			is.LockSeek(tagsize);
-		} catch (...) {
-		}
-
-		buffer.Clear();
+		(void)buffer.Seek(tagsize);
 
 		return info;
 	} else
@@ -435,29 +430,26 @@ FaadDecodeStream(DecoderClient &client, InputStream &is)
 			   constant bit rate) */
 			const auto seek_offset = start_offset + static_cast<offset_type>((is.GetSize() - start_offset) * seek_time / total_seconds);
 
-			try {
-				is.LockSeek(seek_offset);
-				buffer.Clear();
-				/* libfaad wants the AAC frame number,
-				   not the PCM frame number; each AAC
-				   frame has 1024 samples at the ADTS
-				   sample rate */
-				decoder.PostSeekReset(static_cast<long>(seek_time * info.sample_rate / 1024));
-
-				if (AdtsFindFrame(buffer).empty()) {
-					/* can't find anything here,
-					   and there's no going back -
-					   report the error and stop
-					   decoding */
-					client.SeekError();
-					break;
-				}
-
-				/* seeking was successful */
-				client.CommandFinished();
-			} catch (...) {
-				client.SeekError(std::current_exception());
+			if (!buffer.Seek(seek_offset)) {
+				client.SeekError();
+				break;
 			}
+
+			/* libfaad wants the AAC frame number, not the
+			   PCM frame number; each AAC frame has 1024
+			   samples at the ADTS sample rate */
+			decoder.PostSeekReset(static_cast<long>(seek_time * info.sample_rate / 1024));
+
+			if (AdtsFindFrame(buffer).empty()) {
+				/* can't find anything here, and
+				   there's no going back - report the
+				   error and stop decoding */
+				client.SeekError();
+				break;
+			}
+
+			/* seeking was successful */
+			client.CommandFinished();
 		}
 
 		/* find the next frame */
