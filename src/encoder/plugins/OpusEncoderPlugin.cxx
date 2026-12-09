@@ -32,11 +32,20 @@ class OpusEncoder final : public OggEncoder {
 
 	unsigned char buffer2[1275 * 3 + 7];
 
+	/**
+	 * The encoder delay, which is also the "pre-skip" value in
+	 * the OpusHead packet.
+	 */
 	int lookahead;
 
 	ogg_int64_t packetno = 0;
 
 	ogg_int64_t granulepos = 0;
+
+	/**
+	 * The number of frames passed to Write() in this stream.
+	 */
+	ogg_int64_t input_frames = 0;
 
 public:
 	OpusEncoder(AudioFormat &_audio_format, ::OpusEncoder *_enc, bool _chaining);
@@ -215,7 +224,11 @@ OpusEncoder::DoEncode(bool eos)
 	if (result < 0)
 		throw std::runtime_error("Opus encoder error");
 
-	granulepos += buffer_position / frame_size;
+	/* the granule position of the last packet tells the decoder
+	   how many samples (after pre-skip) are valid */
+	granulepos = eos
+		? input_frames + lookahead
+		: granulepos + buffer_frames;
 
 	ogg_packet packet;
 	packet.packet = buffer2;
@@ -232,6 +245,10 @@ OpusEncoder::DoEncode(bool eos)
 void
 OpusEncoder::End()
 {
+	/* feed silence to get the last samples out of the encoder,
+	   which has a delay of "lookahead" frames */
+	WriteSilence(lookahead);
+
 	memset(buffer + buffer_position, 0,
 	       buffer_size - buffer_position);
 	DoEncode(true);
@@ -260,15 +277,7 @@ OpusEncoder::WriteSilence(unsigned fill_frames)
 void
 OpusEncoder::Write(std::span<const std::byte> src)
 {
-	if (lookahead > 0) {
-		/* generate some silence at the beginning of the
-		   stream */
-
-		assert(buffer_position == 0);
-
-		WriteSilence(lookahead);
-		lookahead = 0;
-	}
+	input_frames += src.size() / frame_size;
 
 	while (!src.empty()) {
 		const std::size_t nbytes = std::min(buffer_size - buffer_position,
@@ -383,7 +392,8 @@ OpusEncoder::PreTag()
 {
 	End();
 	packetno = 0;
-	granulepos = 0; // not really required, but useful to prevent wraparound
+	granulepos = 0;
+	input_frames = 0;
 	opus_encoder_ctl(enc, OPUS_RESET_STATE);
 }
 

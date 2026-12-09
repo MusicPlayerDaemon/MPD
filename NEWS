@@ -23,6 +23,8 @@ ver 0.25.2 (not yet released)
   - openmpt: allow seeking in modules from non-seekable streams
   - openmpt: consider "repeat_count" in the song duration and when seeking
   - openmpt: don't add empty tags, strip trailing whitespace
+* encoder
+  - opus: fix 6.5 ms offset and truncated end of stream
 * filter
   - fix data loss in filter chains
 
