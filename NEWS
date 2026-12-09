@@ -1,4 +1,6 @@
 ver 0.25.2 (not yet released)
+* archive
+  - bzip2: support concatenated streams (e.g. from pbzip2)
 * decoder
   - fix truncated end of streams with unknown size
   - adplug: fix playback speed
