@@ -139,7 +139,10 @@ static constexpr const char *mod_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin modplug_decoder_plugin =
-	DecoderPlugin("modplug", mod_decode, modplug_scan_stream)
-	.WithInit(modplug_decoder_init)
-	.WithSuffixes(mod_suffixes);
+constexpr DecoderPlugin modplug_decoder_plugin{
+	.name = "modplug",
+	.init = modplug_decoder_init,
+	.stream_decode = mod_decode,
+	.scan_stream = modplug_scan_stream,
+	.suffixes = mod_suffixes,
+};

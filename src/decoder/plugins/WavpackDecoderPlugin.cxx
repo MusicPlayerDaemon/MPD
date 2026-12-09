@@ -519,8 +519,12 @@ static constexpr const char *wavpack_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin wavpack_decoder_plugin =
-	DecoderPlugin("wavpack", wavpack_streamdecode, wavpack_scan_stream,
-		      wavpack_filedecode, wavpack_scan_file)
-	.WithSuffixes(wavpack_suffixes)
-	.WithMimeTypes(wavpack_mime_types);
+constexpr DecoderPlugin wavpack_decoder_plugin{
+	.name = "wavpack",
+	.stream_decode = wavpack_streamdecode,
+	.file_decode = wavpack_filedecode,
+	.scan_file = wavpack_scan_file,
+	.scan_stream = wavpack_scan_stream,
+	.suffixes = wavpack_suffixes,
+	.mime_types = wavpack_mime_types,
+};

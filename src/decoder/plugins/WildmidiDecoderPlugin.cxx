@@ -155,7 +155,11 @@ static constexpr const char *wildmidi_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin wildmidi_decoder_plugin =
-	DecoderPlugin("wildmidi", wildmidi_file_decode, wildmidi_scan_file)
-	.WithInit(wildmidi_init, wildmidi_finish)
-	.WithSuffixes(wildmidi_suffixes);
+constexpr DecoderPlugin wildmidi_decoder_plugin{
+	.name = "wildmidi",
+	.init = wildmidi_init,
+	.finish = wildmidi_finish,
+	.file_decode = wildmidi_file_decode,
+	.scan_file = wildmidi_scan_file,
+	.suffixes = wildmidi_suffixes,
+};

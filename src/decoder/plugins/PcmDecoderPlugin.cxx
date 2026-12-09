@@ -242,6 +242,8 @@ static constexpr const char *pcm_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin pcm_decoder_plugin =
-	DecoderPlugin("pcm", pcm_stream_decode, nullptr)
-	.WithMimeTypes(pcm_mime_types);
+constexpr DecoderPlugin pcm_decoder_plugin{
+	.name = "pcm",
+	.stream_decode = pcm_stream_decode,
+	.mime_types = pcm_mime_types,
+};

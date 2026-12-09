@@ -351,8 +351,12 @@ static constexpr const char *psgplay_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin psgplay_decoder_plugin =
-	DecoderPlugin("psgplay", psgplay_file_decode, psgplay_scan_file)
-	.WithInit(psgplay_init, psgplay_finish)
-	.WithContainer(psgplay_container_scan)
-	.WithSuffixes(psgplay_suffixes);
+constexpr DecoderPlugin psgplay_decoder_plugin{
+	.name = "psgplay",
+	.init = psgplay_init,
+	.finish = psgplay_finish,
+	.file_decode = psgplay_file_decode,
+	.scan_file = psgplay_scan_file,
+	.container_scan = psgplay_container_scan,
+	.suffixes = psgplay_suffixes,
+};

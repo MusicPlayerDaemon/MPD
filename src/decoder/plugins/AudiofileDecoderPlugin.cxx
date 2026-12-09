@@ -266,9 +266,11 @@ static constexpr const char *audiofile_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin audiofile_decoder_plugin =
-	DecoderPlugin("audiofile",
-		      audiofile_stream_decode, audiofile_scan_stream)
-	.WithInit(audiofile_init)
-	.WithSuffixes(audiofile_suffixes)
-	.WithMimeTypes(audiofile_mime_types);
+constexpr DecoderPlugin audiofile_decoder_plugin{
+	.name = "audiofile",
+	.init = audiofile_init,
+	.stream_decode = audiofile_stream_decode,
+	.scan_stream = audiofile_scan_stream,
+	.suffixes = audiofile_suffixes,
+	.mime_types = audiofile_mime_types,
+};

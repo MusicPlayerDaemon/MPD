@@ -355,7 +355,10 @@ static constexpr const char *dsf_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin dsf_decoder_plugin =
-	DecoderPlugin("dsf", dsf_stream_decode, dsf_scan_stream)
-	.WithSuffixes(dsf_suffixes)
-	.WithMimeTypes(dsf_mime_types);
+constexpr DecoderPlugin dsf_decoder_plugin{
+	.name = "dsf",
+	.stream_decode = dsf_stream_decode,
+	.scan_stream = dsf_scan_stream,
+	.suffixes = dsf_suffixes,
+	.mime_types = dsf_mime_types,
+};

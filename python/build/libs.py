@@ -58,8 +58,8 @@ libopenmpt = AutotoolsProject(
 )
 
 wildmidi = CmakeProject(
-    'https://github.com/Mindwerks/wildmidi/releases/download/wildmidi-0.5.0/wildmidi-0.5.0.tar.gz',
-    '84a0d75fa2ea818995a57a7ccbfdda8c1042a39f388d5561b767a2c275b1b1eb',
+    'https://github.com/Mindwerks/wildmidi/releases/download/wildmidi-0.5.1/wildmidi-0.5.1.tar.gz',
+    '43d546315612a81669bae9875e3b7819b03c5ace9d42feb8da5c8e632a98ad8c',
     'lib/libWildMidi.a',
     [
         '-DBUILD_SHARED_LIBS=OFF',
@@ -69,8 +69,8 @@ wildmidi = CmakeProject(
 )
 
 gme = CmakeProject(
-    'https://github.com/libgme/game-music-emu/releases/download/0.6.5/libgme-0.6.5-src.tar.gz',
-    'a133f19278222136ba0d8c27b64a07987ba05fec9d2e6d293ccd8cabdd97ddbb',
+    'https://github.com/libgme/game-music-emu/releases/download/0.6.6/libgme-0.6.6-src.tar.gz',
+    'e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7',
     'lib/libgme.a',
     [
         '-DBUILD_SHARED_LIBS=OFF',
@@ -78,9 +78,8 @@ gme = CmakeProject(
         '-DGME_BUILD_TESTING=OFF',
         '-DGME_BUILD_EXAMPLES=OFF',
         '-DGME_ZLIB=OFF',
-        '-DZLIB_INCLUDE_DIR=OFF',
     ],
-    base='libgme-0.6.5',
+    base='libgme-0.6.6',
 )
 
 ffmpeg = FfmpegProject(
@@ -684,8 +683,8 @@ ffmpeg = FfmpegProject(
 )
 
 libmpg123 = AutotoolsProject(
-    'https://mpg123.de/download/mpg123-1.33.7.tar.bz2',
-    '31d0e35a4ca567ec9b5ebda6c3062bb4435d6d3eacd6ef0d95cadd7854dc03ee',
+    'https://mpg123.de/download/mpg123-1.34.1.tar.bz2',
+    'e96ff1978a60511fa2e23c06bcd056d81f57e2a11de7d3dcbbaca71975fcb0ad',
     'lib/libmpg123.a',
     [
         '--disable-shared', '--enable-static',

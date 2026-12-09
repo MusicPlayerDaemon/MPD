@@ -338,8 +338,11 @@ VgmstreamSuffixes() noexcept
 	return suffixes;
 }
 
-constexpr DecoderPlugin vgmstream_decoder_plugin =
-	DecoderPlugin("vgmstream", VgmstreamFileDecode, VgmstreamScanFile)
-		.WithInit(VgmstreamInit)
-		.WithContainer(VgmstreamContainerScan)
-		.WithSuffixes(VgmstreamSuffixes);
+constexpr DecoderPlugin vgmstream_decoder_plugin{
+	.name = "vgmstream",
+	.init = VgmstreamInit,
+	.suffixes_function = VgmstreamSuffixes,
+	.file_decode = VgmstreamFileDecode,
+	.scan_file = VgmstreamScanFile,
+	.container_scan = VgmstreamContainerScan,
+};

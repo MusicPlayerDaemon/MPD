@@ -1053,7 +1053,10 @@ mad_decoder_scan_stream(InputStream &is, TagHandler &handler)
 static constexpr const char *mad_suffixes[] = { "mp3", "mp2", nullptr };
 static constexpr const char *mad_mime_types[] = { "audio/mpeg", nullptr };
 
-constexpr DecoderPlugin mad_decoder_plugin =
-	DecoderPlugin("mad", mad_decode, mad_decoder_scan_stream)
-	.WithSuffixes(mad_suffixes)
-	.WithMimeTypes(mad_mime_types);
+constexpr DecoderPlugin mad_decoder_plugin{
+	.name = "mad",
+	.stream_decode = mad_decode,
+	.scan_stream = mad_decoder_scan_stream,
+	.suffixes = mad_suffixes,
+	.mime_types = mad_mime_types,
+};

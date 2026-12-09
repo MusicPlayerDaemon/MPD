@@ -341,8 +341,11 @@ static constexpr const char *gme_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin gme_decoder_plugin =
-	DecoderPlugin("gme", gme_file_decode, gme_scan_file)
-	.WithInit(gme_plugin_init)
-	.WithContainer(gme_container_scan)
-	.WithSuffixes(gme_suffixes);
+constexpr DecoderPlugin gme_decoder_plugin{
+	.name = "gme",
+	.init = gme_plugin_init,
+	.file_decode = gme_file_decode,
+	.scan_file = gme_scan_file,
+	.container_scan = gme_container_scan,
+	.suffixes = gme_suffixes,
+};

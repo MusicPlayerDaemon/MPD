@@ -196,8 +196,11 @@ static constexpr const char *mikmod_decoder_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin mikmod_decoder_plugin =
-	DecoderPlugin("mikmod",
-		      mikmod_decoder_file_decode, mikmod_decoder_scan_file)
-	.WithInit(mikmod_decoder_init, mikmod_decoder_finish)
-	.WithSuffixes(mikmod_decoder_suffixes);
+constexpr DecoderPlugin mikmod_decoder_plugin{
+	.name = "mikmod",
+	.init = mikmod_decoder_init,
+	.finish = mikmod_decoder_finish,
+	.file_decode = mikmod_decoder_file_decode,
+	.scan_file = mikmod_decoder_scan_file,
+	.suffixes = mikmod_decoder_suffixes,
+};

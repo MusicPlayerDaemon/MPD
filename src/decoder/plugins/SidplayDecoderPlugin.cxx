@@ -575,8 +575,12 @@ static constexpr const char *sidplay_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin sidplay_decoder_plugin =
-	DecoderPlugin("sidplay", sidplay_file_decode, sidplay_scan_file)
-	.WithInit(sidplay_init, sidplay_finish)
-	.WithContainer(sidplay_container_scan)
-	.WithSuffixes(sidplay_suffixes);
+constexpr DecoderPlugin sidplay_decoder_plugin{
+	.name = "sidplay",
+	.init = sidplay_init,
+	.finish = sidplay_finish,
+	.file_decode = sidplay_file_decode,
+	.scan_file = sidplay_scan_file,
+	.container_scan = sidplay_container_scan,
+	.suffixes = sidplay_suffixes,
+};
