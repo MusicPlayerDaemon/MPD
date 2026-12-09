@@ -427,7 +427,11 @@ FaadDecodeStream(DecoderClient &client, InputStream &is)
 			try {
 				is.LockSeek(seek_offset);
 				buffer.Clear();
-				decoder.PostSeekReset(seek_frame);
+				/* libfaad wants the AAC frame number,
+				   not the PCM frame number; each AAC
+				   frame has 1024 samples at the ADTS
+				   sample rate */
+				decoder.PostSeekReset(static_cast<long>(seek_time * info.sample_rate / 1024));
 
 				if (AdtsFindFrame(buffer).empty()) {
 					/* can't find anything here,
