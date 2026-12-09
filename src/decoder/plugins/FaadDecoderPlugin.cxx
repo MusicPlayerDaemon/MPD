@@ -7,12 +7,14 @@
 #include "input/InputStream.hxx"
 #include "pcm/Buffer.hxx"
 #include "pcm/CheckAudioFormat.hxx"
+#include "pcm/Order.hxx"
 #include "pcm/PcmChannels.hxx"
 #include "tag/Handler.hxx"
 #include "util/Domain.hxx"
 #include "util/SpanCast.hxx"
 #include "Log.hxx"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstring>
@@ -219,6 +221,64 @@ ScanFaadSong(DecoderBuffer &buffer, InputStream &is) noexcept
 		return {};
 }
 
+/**
+ * Is this the channel layout expected by FaadToFlacChannelOrder()?
+ */
+static bool
+IsSupportedChannelLayout(const NeAACDecFrameInfo &frame_info) noexcept
+{
+	static constexpr unsigned char mono[] = {
+		FRONT_CHANNEL_CENTER,
+	};
+
+	static constexpr unsigned char stereo[] = {
+		FRONT_CHANNEL_LEFT, FRONT_CHANNEL_RIGHT,
+	};
+
+	static constexpr unsigned char surround30[] = {
+		FRONT_CHANNEL_CENTER, FRONT_CHANNEL_LEFT, FRONT_CHANNEL_RIGHT,
+	};
+
+	static constexpr unsigned char surround50[] = {
+		FRONT_CHANNEL_CENTER, FRONT_CHANNEL_LEFT, FRONT_CHANNEL_RIGHT,
+		BACK_CHANNEL_LEFT, BACK_CHANNEL_RIGHT,
+	};
+
+	static constexpr unsigned char surround51[] = {
+		FRONT_CHANNEL_CENTER, FRONT_CHANNEL_LEFT, FRONT_CHANNEL_RIGHT,
+		BACK_CHANNEL_LEFT, BACK_CHANNEL_RIGHT, LFE_CHANNEL,
+	};
+
+	std::span<const unsigned char> expected;
+	switch (frame_info.channels) {
+	case 1:
+		expected = mono;
+		break;
+
+	case 2:
+		expected = stereo;
+		break;
+
+	case 3:
+		expected = surround30;
+		break;
+
+	case 5:
+		expected = surround50;
+		break;
+
+	case 6:
+		expected = surround51;
+		break;
+
+	default:
+		return false;
+	}
+
+	return std::equal(expected.begin(), expected.end(),
+			  frame_info.channel_position);
+}
+
 class FaadDecoder {
 	const NeAACDecHandle handle = NeAACDecOpen();
 
@@ -227,7 +287,6 @@ public:
 		NeAACDecConfigurationPtr config =
 			NeAACDecGetCurrentConfiguration(handle);
 		config->outputFormat = FAAD_FMT_FLOAT;
-		config->downMatrix = 1;
 		config->dontUpSampleImplicitSBR = 0;
 		NeAACDecSetConfiguration(handle, config);
 	}
@@ -319,7 +378,7 @@ FaadDecodeStream(DecoderClient &client, InputStream &is)
 
 	/* the decoder loop */
 
-	PcmBuffer mono_to_stereo_buffer;
+	PcmBuffer pcm_buffer;
 
 	DecoderCommand cmd =  DecoderCommand::NONE;
 	unsigned kbit_rate = 0;
@@ -422,7 +481,10 @@ FaadDecodeStream(DecoderClient &client, InputStream &is)
 
 		std::span audio{decoded, (size_t)frame_info.samples};
 		if (mono_to_stereo)
-			audio = pcm_convert_channels_float(mono_to_stereo_buffer, 2, 1, audio);
+			audio = pcm_convert_channels_float(pcm_buffer, 2, 1, audio);
+		else if (IsSupportedChannelLayout(frame_info))
+			audio = FaadToFlacChannelOrder(pcm_buffer, audio,
+						       frame_info.channels);
 
 		cmd = client.SubmitAudio(is, audio, kbit_rate);
 	} while (cmd != DecoderCommand::STOP);
