@@ -18,17 +18,38 @@
 #include <forward_list>
 #include <unistd.h>
 
+/**
+ * Let each decoder plugin which supports container files with this
+ * suffix scan the file, until one returns tracks.  An empty list
+ * means the plugin does not support this file, and the next one is
+ * tried.
+ *
+ * Throws on error; no other plugin is tried after an error.
+ */
+static std::forward_list<DetachedSong>
+ScanContainer(Path path_fs, std::string_view suffix)
+{
+	for (const auto &plugin : GetEnabledDecoderPlugins()) {
+		if (!plugin.SupportsContainerSuffix(suffix))
+			continue;
+
+		auto v = plugin.container_scan(path_fs);
+		if (!v.empty())
+			return v;
+	}
+
+	return {};
+}
+
 bool
 UpdateWalk::UpdateContainerFile(Directory &directory,
 				std::string_view name, std::string_view suffix,
 				const StorageFileInfo &info) noexcept
 {
-	const DecoderPlugin *_plugin = decoder_plugins_find([suffix](const DecoderPlugin &plugin){
+	if (decoder_plugins_find([suffix](const DecoderPlugin &plugin){
 			return plugin.SupportsContainerSuffix(suffix);
-		});
-	if (_plugin == nullptr)
+		}) == nullptr)
 		return false;
-	const DecoderPlugin &plugin = *_plugin;
 
 	if (!directory_child_access(storage, directory, name, R_OK)) {
 		FmtError(update_domain,
@@ -75,7 +96,7 @@ UpdateWalk::UpdateContainerFile(Directory &directory,
 
 	std::forward_list<DetachedSong> v;
 	try {
-		v = plugin.container_scan(pathname);
+		v = ScanContainer(pathname, suffix);
 	} catch (...) {
 		LogError(std::current_exception());
 	}
