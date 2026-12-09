@@ -101,5 +101,11 @@ BuildSearchCriteria(const SongFilter &filter,
 		// TODO: support other ISongFilter implementations
 	}
 
+	if (cond.empty())
+		/* no filter could be expressed; "*" matches
+		   everything, and DatabaseSelection::Match() filters
+		   the results */
+		cond = "*";
+
 	return cond;
 }
