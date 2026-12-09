@@ -166,7 +166,7 @@ if wildmidi_dep.found()
 endif
 
 libsidplay_dep = dependency('libsidplayfp',
-                            version: '>= 1.8',
+                            version: '>= 2',
                             include_type: 'system',
                             required: get_option('sidplay'))
 decoder_features.set('ENABLE_SIDPLAY', libsidplay_dep.found())
