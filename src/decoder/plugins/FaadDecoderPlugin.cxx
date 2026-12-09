@@ -134,6 +134,9 @@ AdtsSongDuration(DecoderBuffer &buffer, const unsigned sample_rate) noexcept
 	if (estimate && !is.KnownSize())
 		return SignedSongTime::Negative();
 
+	/* the offset of the first frame (after the ID3 tag) */
+	const auto start_offset = buffer.GetOffset();
+
 	/* Read all frames to ensure correct time and bitrate */
 	unsigned frames = 0;
 	for (;; frames++) {
@@ -152,7 +155,7 @@ AdtsSongDuration(DecoderBuffer &buffer, const unsigned sample_rate) noexcept
 
 			const auto offset = buffer.GetOffset();
 			const auto file_size = is.GetSize();
-			frames = (frames * file_size) / offset;
+			frames = (frames * (file_size - start_offset)) / (offset - start_offset);
 			break;
 		}
 	}

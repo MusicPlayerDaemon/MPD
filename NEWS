@@ -3,6 +3,7 @@ ver 0.25.2 (not yet released)
   - adplug: fix playback speed
   - faad: fix playback of 5.0/5.1 files and channel order of 3.0 files
   - faad: fix channel count of 7.1 files in database
+  - faad: fix duration estimate of remote files with ID3 tag
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
