@@ -63,6 +63,12 @@ protected:
 				value = &m_device.URLBase;
 			break;
 		}
+
+		if (value != nullptr && !value->empty())
+			/* keep the first value, i.e. the root device's
+			   and not the one of an embedded device
+			   (<deviceList>) */
+			value = nullptr;
 	}
 
 	void EndElement(const XML_Char *name) override {
