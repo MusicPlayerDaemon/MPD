@@ -206,6 +206,7 @@ mikmod_decoder_scan_file(Path path_fs, TagHandler &handler) noexcept
 }
 
 static constexpr const char *mikmod_decoder_suffixes[] = {
+	"669",
 	"amf",
 	"dsm",
 	"far",
@@ -215,10 +216,12 @@ static constexpr const char *mikmod_decoder_suffixes[] = {
 	"med",
 	"mod",
 	"mtm",
+	"okt",
 	"s3m",
 	"stm",
 	"stx",
 	"ult",
+	"umx",
 	"uni",
 	"xm",
 	nullptr

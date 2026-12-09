@@ -5,6 +5,7 @@ ver 0.25.2 (not yet released)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
   - mikmod: don't add an empty "Title" tag
+  - mikmod: enable suffixes "669", "okt" and "umx"
 
 ver 0.25.1 (2026/12/03)
 * protocol
