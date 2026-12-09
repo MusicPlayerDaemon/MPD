@@ -31,7 +31,7 @@ struct Iso9660 {
 	iso9660_t *const iso;
 
 	explicit Iso9660(Path path)
-		:iso(iso9660_open(path.c_str())) {
+		:iso(iso9660_open_ext(path.c_str(), ISO_EXTENSION_ALL)) {
 		if (iso == nullptr)
 			throw FmtRuntimeError("Failed to open ISO9660 file {:?}",
 					      path);
