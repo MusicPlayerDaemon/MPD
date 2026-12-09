@@ -2,6 +2,7 @@
 // Copyright The Music Player Daemon Project
 
 #include "TwolameEncoderPlugin.hxx"
+#include "MpegSampleRate.hxx"
 #include "../EncoderAPI.hxx"
 #include "pcm/AudioFormat.hxx"
 #include "lib/fmt/RuntimeError.hxx"
@@ -159,6 +160,7 @@ PreparedTwolameEncoder::Open(AudioFormat &audio_format)
 {
 	audio_format.format = SampleFormat::S16;
 	audio_format.channels = TwolameEncoder::CHANNELS;
+	audio_format.sample_rate = LimitMpegSampleRate(audio_format.sample_rate);
 
 	auto options = twolame_init();
 	if (options == nullptr)

@@ -24,6 +24,7 @@ ver 0.25.2 (not yet released)
   - openmpt: consider "repeat_count" in the song duration and when seeking
   - openmpt: don't add empty tags, strip trailing whitespace
 * encoder
+  - lame, shine, twolame: resample sample rates above 48 kHz instead of failing
   - lame: reject "quality" values outside the documented range 0 to 9
   - opus: fix 6.5 ms offset and truncated end of stream
   - opus: encode more than two channels as stereo, not mono

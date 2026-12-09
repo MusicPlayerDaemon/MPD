@@ -2,6 +2,7 @@
 // Copyright The Music Player Daemon Project
 
 #include "LameEncoderPlugin.hxx"
+#include "MpegSampleRate.hxx"
 #include "../EncoderAPI.hxx"
 #include "pcm/AudioFormat.hxx"
 #include "lib/fmt/RuntimeError.hxx"
@@ -130,6 +131,7 @@ PreparedLameEncoder::Open(AudioFormat &audio_format)
 {
 	audio_format.format = SampleFormat::S16;
 	audio_format.channels = LameEncoder::CHANNELS;
+	audio_format.sample_rate = LimitMpegSampleRate(audio_format.sample_rate);
 
 	auto gfp = lame_init();
 	if (gfp == nullptr)
