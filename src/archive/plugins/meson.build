@@ -1,7 +1,7 @@
 archive_plugins_sources = []
 found_archive_plugin = false
 
-libiso9660_dep = dependency('libiso9660', required: get_option('iso9660'))
+libiso9660_dep = dependency('libiso9660', version: '>= 2', required: get_option('iso9660'))
 archive_features.set('ENABLE_ISO9660', libiso9660_dep.found())
 if libiso9660_dep.found()
   archive_plugins_sources += 'Iso9660ArchivePlugin.cxx'
