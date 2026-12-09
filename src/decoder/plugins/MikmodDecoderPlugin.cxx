@@ -11,6 +11,7 @@
 #include "tag/Handler.hxx"
 #include "fs/NarrowPath.hxx"
 #include "fs/Path.hxx"
+#include "thread/Mutex.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 #include "Version.h"
@@ -19,6 +20,7 @@
 
 #include <cassert>
 #include <limits>
+#include <mutex>
 #include <stdexcept>
 
 static constexpr Domain mikmod_domain("mikmod");
@@ -92,6 +94,12 @@ static MDRIVER drv_mpd = {
 static bool mikmod_loop;
 static unsigned mikmod_sample_rate;
 
+/**
+ * libmikmod's player and mixer state is global, so only one decoder
+ * thread (i.e. one partition) may use it at a time.
+ */
+static Mutex mikmod_mutex;
+
 static bool
 mikmod_decoder_init(const ConfigBlock &block)
 {
@@ -142,6 +150,12 @@ mikmod_decoder_finish() noexcept
 static void
 mikmod_decoder_file_decode(DecoderClient &client, Path path_fs)
 {
+	const std::unique_lock lock{mikmod_mutex, std::try_to_lock};
+	if (!lock.owns_lock())
+		/* not blocking, because that would prevent this
+		   thread from handling decoder commands */
+		throw std::runtime_error{"libmikmod is already in use by another partition"};
+
 	auto np = NarrowPath(path_fs);
 
 	MODULE *handle;
