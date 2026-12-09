@@ -148,6 +148,13 @@ mod_decode(DecoderClient &client, InputStream &is)
 	} while (cmd != DecoderCommand::STOP);
 }
 
+static void
+ScanTag(TagHandler &handler, TagType type, std::string_view value) noexcept
+{
+	if (!value.empty())
+		handler.OnTag(type, value);
+}
+
 static bool
 openmpt_scan_stream(InputStream &is, TagHandler &handler) noexcept
 try {
@@ -164,11 +171,11 @@ try {
 		handler.OnDuration(SongTime{duration});
 
 	/* Tagging */
-	handler.OnTag(TAG_TITLE, mod.get_metadata("title").c_str());
-	handler.OnTag(TAG_ARTIST, mod.get_metadata("artist").c_str());
-	handler.OnTag(TAG_COMMENT, mod.get_metadata("message").c_str());
-	handler.OnTag(TAG_DATE, mod.get_metadata("date").c_str());
-	handler.OnTag(TAG_PERFORMER, mod.get_metadata("tracker").c_str());
+	ScanTag(handler, TAG_TITLE, mod.get_metadata("title"));
+	ScanTag(handler, TAG_ARTIST, mod.get_metadata("artist"));
+	ScanTag(handler, TAG_COMMENT, mod.get_metadata("message"));
+	ScanTag(handler, TAG_DATE, mod.get_metadata("date"));
+	ScanTag(handler, TAG_PERFORMER, mod.get_metadata("tracker"));
 
 	return true;
 } catch (...) {

@@ -15,6 +15,7 @@ ver 0.25.2 (not yet released)
   - openmpt: let other plugins try files which libopenmpt cannot load
   - openmpt: allow seeking in modules from non-seekable streams
   - openmpt: consider "repeat_count" in the song duration and when seeking
+  - openmpt: don't add empty tags
 * filter
   - fix data loss in filter chains
 
