@@ -6,6 +6,8 @@
 #include "input/Offset.hxx"
 #include "util/DynamicFifoBuffer.hxx"
 
+#include <cassert>
+
 class DecoderClient;
 class InputStream;
 
@@ -19,6 +21,13 @@ class DecoderBuffer {
 	InputStream &is;
 
 	DynamicFifoBuffer<std::byte> buffer;
+
+	/**
+	 * The current position within buffer.Read().  Data before it
+	 * has been consumed, but is kept until Fill() needs the
+	 * space, to allow cheap seeking backwards.
+	 */
+	std::size_t position = 0;
 
 public:
 	/**
@@ -45,6 +54,7 @@ public:
 
 	void Clear() noexcept {
 		buffer.Clear();
+		position = 0;
 	}
 
 	/**
@@ -61,7 +71,7 @@ public:
 	 */
 	[[gnu::pure]]
 	size_t GetAvailable() const noexcept {
-		return buffer.GetAvailable();
+		return buffer.GetAvailable() - position;
 	}
 
 	/**
@@ -70,7 +80,7 @@ public:
 	 * becomes invalid after a Fill() or a Consume() call.
 	 */
 	std::span<const std::byte> Read() const noexcept {
-		return buffer.Read();
+		return buffer.Read().subspan(position);
 	}
 
 	/**
@@ -88,7 +98,9 @@ public:
 	 * @param nbytes the number of bytes to consume
 	 */
 	void Consume(size_t nbytes) noexcept {
-		buffer.Consume(nbytes);
+		assert(nbytes <= GetAvailable());
+
+		position += nbytes;
 	}
 
 	/**
