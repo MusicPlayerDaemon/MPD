@@ -219,6 +219,9 @@ VorbisEncoder::SendTag(const Tag &tag)
 	/* send that vorbis_comment to the ogg_stream_state */
 
 	HeaderOut(comment);
+
+	/* the headers must be on pages of their own */
+	Flush();
 }
 
 static void

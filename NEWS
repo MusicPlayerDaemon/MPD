@@ -26,6 +26,7 @@ ver 0.25.2 (not yet released)
 * encoder
   - opus: fix 6.5 ms offset and truncated end of stream
   - opus: encode more than two channels as stereo, not mono
+  - vorbis: put the headers on pages of their own after a tag change
 * filter
   - fix data loss in filter chains
 
