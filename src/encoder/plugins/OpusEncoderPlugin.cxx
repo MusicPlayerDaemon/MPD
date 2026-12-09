@@ -163,8 +163,10 @@ PreparedOpusEncoder::Open(AudioFormat &audio_format)
 	/* libopus supports only 48 kHz */
 	audio_format.sample_rate = 48000;
 
+	/* without the multistream API, libopus supports only mono
+	   and stereo */
 	if (audio_format.channels > 2)
-		audio_format.channels = 1;
+		audio_format.channels = 2;
 
 	switch (audio_format.format) {
 	case SampleFormat::S16:

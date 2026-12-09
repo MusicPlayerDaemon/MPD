@@ -25,6 +25,7 @@ ver 0.25.2 (not yet released)
   - openmpt: don't add empty tags, strip trailing whitespace
 * encoder
   - opus: fix 6.5 ms offset and truncated end of stream
+  - opus: encode more than two channels as stereo, not mono
 * filter
   - fix data loss in filter chains
 
