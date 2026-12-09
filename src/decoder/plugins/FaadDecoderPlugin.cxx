@@ -68,7 +68,10 @@ AdtsGetChannels(const uint8_t *frame) noexcept
 	assert(AdtsCheckFrame(frame));
 
 	/* extract 3-bit channel configuration from byte 2 (bits 2-0) */
-	return (frame[2] & 0x1) << 2 | (frame[3] >> 6);
+	const uint8_t configuration = (frame[2] & 0x1) << 2 | (frame[3] >> 6);
+
+	/* configuration 7 is 7.1 */
+	return configuration == 7 ? 8 : configuration;
 }
 
 /**
