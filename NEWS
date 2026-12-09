@@ -20,11 +20,18 @@ ver 0.26 (not yet released)
 ver 0.25.2 (not yet released)
 * decoder
   - adplug: fix playback speed
+  - faad: fix playback of 5.0/5.1 files and channel order of 3.0 files
+  - faad: fix channel count of 7.1 files in database
+  - faad: fix duration estimate of remote files with ID3 tag
+  - faad: fix sporadic end of playback after seeking
+  - faad: support ID3v2.4 tags with footer
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
   - mikmod: don't add an empty "Title" tag
   - mikmod: enable suffixes "669", "okt" and "umx"
+* filter
+  - fix data loss in filter chains
 
 ver 0.25.1 (2026/12/03)
 * protocol

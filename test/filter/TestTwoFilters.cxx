@@ -46,6 +46,12 @@ operator==(const std::vector<std::byte> &a, std::span<const std::byte> b) noexce
 	return std::equal(a.begin(), a.end(), b.begin(), b.end());
 }
 
+static std::vector<std::byte>
+ToVector(std::span<const std::byte> src) noexcept
+{
+	return {src.begin(), src.end()};
+}
+
 static void
 Append(std::vector<std::byte> &dest, std::span<const std::byte> src)
 {
@@ -53,15 +59,20 @@ Append(std::vector<std::byte> &dest, std::span<const std::byte> src)
 }
 
 /**
- * Call FilterPCM() and then ReadMore() until it returns nothing,
- * like the Filter API documents it, and return all output.
+ * Call FilterPCM() and, if it returned something, ReadMore() until
+ * it returns nothing, like the Filter API documents it, and return
+ * all output.
  */
 static std::vector<std::byte>
 FilterAll(Filter &filter, std::span<const std::byte> src)
 {
 	std::vector<std::byte> result;
 
-	Append(result, filter.FilterPCM(src));
+	const auto first = filter.FilterPCM(src);
+	if (first.empty())
+		return result;
+
+	Append(result, first);
 	while (true) {
 		const auto dest = filter.ReadMore();
 		if (dest.empty())
@@ -138,6 +149,57 @@ TEST(TwoFilters, FilterPCMSecondEmpty)
 	EXPECT_TRUE(FilterAll(filter, MakeData(0, 5)).empty());
 	EXPECT_TRUE(FilterAll(filter, MakeData(5, 10)).empty());
 	EXPECT_EQ(FlushAll(filter), MakeData(0, 10));
+}
+
+TEST(TwoFilters, FilterPCMSecondEmptyFirstMore)
+{
+	/* the second filter returns nothing for the first chunk of
+	   the first filter's FilterPCM() output; FilterPCM() must
+	   not return nothing, because the caller would then not
+	   call ReadMore() */
+	TwoFilters filter{
+		std::make_unique<ChunkedFilter>(test_audio_format, 4, true),
+		std::make_unique<BufferingFilter>(format_s8, 10),
+	};
+
+	EXPECT_EQ(ToVector(filter.FilterPCM(MakeData(0, 20))), MakeData(0, 10));
+	EXPECT_EQ(ToVector(filter.ReadMore()), MakeData(10, 12));
+	EXPECT_EQ(ToVector(filter.ReadMore()), MakeData(12, 16));
+	EXPECT_EQ(ToVector(filter.ReadMore()), MakeData(16, 20));
+	EXPECT_TRUE(filter.ReadMore().empty());
+	EXPECT_TRUE(FlushAll(filter).empty());
+}
+
+TEST(TwoFilters, FilterPCMSecondEmptyFirstDrained)
+{
+	/* FilterPCM() returns nothing, but only after all of the
+	   first filter's output has been passed to the second
+	   filter, so the next FilterPCM() call is legal */
+	TwoFilters filter{
+		std::make_unique<ChunkedFilter>(test_audio_format, 4, false),
+		std::make_unique<BufferingFilter>(format_s8, 10),
+	};
+
+	EXPECT_TRUE(FilterAll(filter, MakeData(0, 6)).empty());
+	EXPECT_EQ(FilterAll(filter, MakeData(6, 20)), MakeData(0, 20));
+	EXPECT_TRUE(FlushAll(filter).empty());
+}
+
+TEST(TwoFilters, Nested)
+{
+	/* a TwoFilters inside a TwoFilters, as created by filter
+	   chains */
+	TwoFilters filter{
+		std::make_unique<TwoFilters>(
+			std::make_unique<ChunkedFilter>(test_audio_format, 3, true),
+			std::make_unique<BufferingFilter>(format_s8, 7)),
+		std::make_unique<ChunkedFilter>(test_audio_format, 2, false),
+	};
+
+	EXPECT_TRUE(FilterAll(filter, MakeData(0, 5)).empty());
+	EXPECT_EQ(FilterAll(filter, MakeData(5, 20)), MakeData(0, 20));
+	EXPECT_EQ(FilterAll(filter, MakeData(20, 30)), MakeData(20, 30));
+	EXPECT_TRUE(FlushAll(filter).empty());
 }
 
 TEST(TwoFilters, ReadMoreKeepsInputValid)

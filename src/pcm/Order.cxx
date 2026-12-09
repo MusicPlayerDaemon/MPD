@@ -7,6 +7,8 @@
 
 #include <utility> // for std::unreachable()
 
+namespace {
+
 /*
  * According to:
  *  - https://xiph.org/flac/format.html#frame_header
@@ -82,7 +84,50 @@ struct TwoPointers {
 		return ToAlsa51()
 			.CopyTwo(); // side left+right
 	}
+
+	/* libfaad's channel order: front center, front left, front
+	   right, back left, back right, LFE */
+
+	TwoPointers<V> &FaadToFlac30() noexcept {
+		*dest++ = src[1]; // front left
+		*dest++ = src[2]; // front right
+		*dest++ = src[0]; // front center
+		src += 3;
+		return *this;
+	}
+
+	TwoPointers<V> &FaadToFlac50() noexcept {
+		FaadToFlac30();
+		return CopyTwo(); // back left+right
+	}
+
+	TwoPointers<V> &FaadToFlac51() noexcept {
+		*dest++ = src[1]; // front left
+		*dest++ = src[2]; // front right
+		*dest++ = src[0]; // front center
+		*dest++ = src[5]; // LFE
+		*dest++ = src[3]; // back left
+		*dest++ = src[4]; // back right
+		src += 6;
+		return *this;
+	}
 };
+
+/**
+ * Convert all frames of the buffer with the given #TwoPointers
+ * method.
+ */
+template<typename V, typename F>
+static std::span<const V>
+ConvertFrames(PcmBuffer &buffer, std::span<const V> src,
+	      std::size_t channels, F &&f) noexcept
+{
+	auto dest = buffer.GetT<V>(src.size());
+	TwoPointers<V> p{dest, src.data()};
+	for (std::size_t i = 0, n = src.size() / channels; i != n; ++i)
+		f(p);
+	return { dest, src.size() };
+}
 
 template<typename V>
 static void
@@ -179,6 +224,8 @@ ToAlsaChannelOrderT(PcmBuffer &buffer, std::span<const V> src,
 	}
 }
 
+} // anonymous namespace
+
 std::span<const std::byte>
 ToAlsaChannelOrder(PcmBuffer &buffer, std::span<const std::byte> src,
 		   SampleFormat sample_format, unsigned channels) noexcept
@@ -203,4 +250,26 @@ ToAlsaChannelOrder(PcmBuffer &buffer, std::span<const std::byte> src,
 	}
 
 	std::unreachable();
+}
+
+std::span<const float>
+FaadToFlacChannelOrder(PcmBuffer &buffer, std::span<const float> src,
+		       unsigned channels) noexcept
+{
+	switch (channels) {
+	case 3: // 3.0
+		return ConvertFrames(buffer, src, 3,
+				     [](auto &p){ p.FaadToFlac30(); });
+
+	case 5: // 5.0
+		return ConvertFrames(buffer, src, 5,
+				     [](auto &p){ p.FaadToFlac50(); });
+
+	case 6: // 5.1
+		return ConvertFrames(buffer, src, 6,
+				     [](auto &p){ p.FaadToFlac51(); });
+
+	default:
+		return src;
+	}
 }

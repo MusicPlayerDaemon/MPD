@@ -53,8 +53,9 @@ public:
 
 	/**
 	 * Read more result data from the filter.  After each
-	 * FilterPCM() call, this should be called repeatedly until it
-	 * returns an empty span.
+	 * FilterPCM() call that returned some data, this must be
+	 * called repeatedly until it returns an empty span; only then
+	 * may FilterPCM() be called again.
 	 *
 	 * Throws on error.
 	 *
