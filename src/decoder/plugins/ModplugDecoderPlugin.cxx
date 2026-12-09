@@ -143,7 +143,7 @@ modplug_scan_stream(InputStream &is, TagHandler &handler) noexcept
 	handler.OnDuration(SongTime::FromMS(ModPlug_GetLength(f)));
 
 	const char *title = ModPlug_GetName(f);
-	if (title != nullptr)
+	if (title != nullptr && *title != 0)
 		handler.OnTag(TAG_TITLE, title);
 
 	ModPlug_Unload(f);
