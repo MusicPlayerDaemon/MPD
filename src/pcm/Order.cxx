@@ -7,6 +7,8 @@
 
 #include <utility> // for std::unreachable()
 
+namespace {
+
 /*
  * According to:
  *  - https://xiph.org/flac/format.html#frame_header
@@ -178,6 +180,8 @@ ToAlsaChannelOrderT(PcmBuffer &buffer, std::span<const V> src,
 		return src;
 	}
 }
+
+} // anonymous namespace
 
 std::span<const std::byte>
 ToAlsaChannelOrder(PcmBuffer &buffer, std::span<const std::byte> src,
