@@ -3,6 +3,8 @@ ver 0.25.2 (not yet released)
   - upnp: fix names of devices with embedded devices
   - upnp: don't apply tags of a rejected object to the next one
   - upnp: use the first resource of an item (the original, not a transcoded variant)
+* neighbor
+  - upnp: notify clients about expired servers
 * archive
   - bzip2: support concatenated streams (e.g. from pbzip2)
   - iso9660: support Joliet and Rock Ridge file names
