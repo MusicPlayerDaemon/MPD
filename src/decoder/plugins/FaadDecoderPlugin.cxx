@@ -210,6 +210,10 @@ ScanFaadSong(DecoderBuffer &buffer, InputStream &is) noexcept
 
 		tagsize += 10;
 
+		/* ID3v2.4 footer flag */
+		if (data[5] & 0x10)
+			tagsize += 10;
+
 		if (!buffer.Skip(tagsize))
 			return {};
 

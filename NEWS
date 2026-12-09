@@ -5,6 +5,7 @@ ver 0.25.2 (not yet released)
   - faad: fix channel count of 7.1 files in database
   - faad: fix duration estimate of remote files with ID3 tag
   - faad: fix sporadic end of playback after seeking
+  - faad: support ID3v2.4 tags with footer
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
