@@ -81,6 +81,10 @@ public:
 		return icu_compare.GetFoldCase();
 	}
 
+	Position GetPosition() const noexcept {
+		return position;
+	}
+
 	bool IsNegated() const noexcept {
 		return negated;
 	}
