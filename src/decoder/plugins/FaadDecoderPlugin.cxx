@@ -10,6 +10,7 @@
 #include "pcm/Order.hxx"
 #include "pcm/PcmChannels.hxx"
 #include "tag/Handler.hxx"
+#include "util/ByteSizes.hxx"
 #include "util/Domain.hxx"
 #include "util/SpanCast.hxx"
 #include "Log.hxx"
@@ -27,6 +28,12 @@ static constexpr unsigned adts_sample_rates[] =
 };
 
 static constexpr Domain faad_decoder_domain("faad_decoder");
+
+/**
+ * Large enough for the largest ADTS frame (8191 bytes) plus the next
+ * frame's header.
+ */
+static constexpr std::size_t FAAD_BUFFER_SIZE = 16_KiB;
 
 /**
  * Check whether the buffer head is an ADTS frame, and return the frame
@@ -360,8 +367,7 @@ public:
 static void
 FaadDecodeStream(DecoderClient &client, InputStream &is)
 {
-	DecoderBuffer buffer(&client, is,
-			     FAAD_MIN_STREAMSIZE * MAX_CHANNELS);
+	DecoderBuffer buffer(&client, is, FAAD_BUFFER_SIZE);
 
 	const auto info = ScanFaadSong(buffer, is);
 	if (!info.WasRecognized())
@@ -521,8 +527,7 @@ FaadDecodeStream(DecoderClient &client, InputStream &is)
 static auto
 ScanFaadSong(InputStream &is) noexcept
 {
-	DecoderBuffer buffer(nullptr, is,
-			     FAAD_MIN_STREAMSIZE * MAX_CHANNELS);
+	DecoderBuffer buffer(nullptr, is, FAAD_BUFFER_SIZE);
 	return ScanFaadSong(buffer, is);
 }
 
