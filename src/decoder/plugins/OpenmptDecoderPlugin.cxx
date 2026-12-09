@@ -99,7 +99,7 @@ mod_decode(DecoderClient &client, InputStream &is)
 	static constexpr AudioFormat audio_format(OPENMPT_SAMPLE_RATE, SampleFormat::FLOAT, channels);
 	assert(audio_format.IsValid());
 
-	client.Ready(audio_format, is.IsSeekable(),
+	client.Ready(audio_format, true,
 		     SongTime::FromS(mod.get_duration_seconds()));
 
 	DecoderCommand cmd;

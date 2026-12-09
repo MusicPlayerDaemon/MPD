@@ -13,6 +13,7 @@ ver 0.25.2 (not yet released)
   - mikmod: don't add an empty "Title" tag
   - mikmod: enable suffixes "669", "okt" and "umx"
   - openmpt: let other plugins try files which libopenmpt cannot load
+  - openmpt: allow seeking in modules from non-seekable streams
 * filter
   - fix data loss in filter chains
 
