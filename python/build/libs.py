@@ -69,8 +69,8 @@ wildmidi = CmakeProject(
 )
 
 gme = CmakeProject(
-    'https://github.com/libgme/game-music-emu/releases/download/0.6.5/libgme-0.6.5-src.tar.gz',
-    'a133f19278222136ba0d8c27b64a07987ba05fec9d2e6d293ccd8cabdd97ddbb',
+    'https://github.com/libgme/game-music-emu/releases/download/0.6.6/libgme-0.6.6-src.tar.gz',
+    'e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7',
     'lib/libgme.a',
     [
         '-DBUILD_SHARED_LIBS=OFF',
@@ -78,9 +78,8 @@ gme = CmakeProject(
         '-DGME_BUILD_TESTING=OFF',
         '-DGME_BUILD_EXAMPLES=OFF',
         '-DGME_ZLIB=OFF',
-        '-DZLIB_INCLUDE_DIR=OFF',
     ],
-    base='libgme-0.6.5',
+    base='libgme-0.6.6',
 )
 
 ffmpeg = FfmpegProject(
