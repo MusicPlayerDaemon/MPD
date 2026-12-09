@@ -127,6 +127,7 @@ protected:
 		case 'c':
 			if (!strcmp(name, "container")) {
 				object.Clear();
+				tag.Clear();
 				object.type = UPnPDirObject::Type::CONTAINER;
 
 				const char *id = GetAttribute(attrs, "id");
@@ -142,6 +143,7 @@ protected:
 		case 'i':
 			if (!strcmp(name, "item")) {
 				object.Clear();
+				tag.Clear();
 				object.type = UPnPDirObject::Type::ITEM;
 
 				const char *id = GetAttribute(attrs, "id");
@@ -155,7 +157,9 @@ protected:
 			break;
 
 		case 'r':
-			if (!strcmp(name, "res")) {
+			/* use only the first <res>, which is the primary
+			   resource; others are often transcoded variants */
+			if (!strcmp(name, "res") && object.url.empty()) {
 				// <res protocolInfo="http-get:*:audio/mpeg:*" size="5171496"
 				// bitrate="24576" duration="00:03:35" sampleFrequency="44100"
 				// nrAudioChannels="2">
@@ -165,7 +169,6 @@ protected:
 				if (duration != nullptr)
 					tag.SetDuration(ParseDuration(duration));
 
-				object.url.clear();
 				state = RES;
 			}
 

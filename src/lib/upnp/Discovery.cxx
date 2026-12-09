@@ -366,11 +366,16 @@ UPnPDeviceDirectory::ExpireDevices() noexcept
 	const auto now = std::chrono::steady_clock::now();
 	bool didsomething = false;
 
-	std::erase_if(directories, [now, &didsomething](const auto &i){
+	std::erase_if(directories, [this, now, &didsomething](const auto &i){
 		const auto &d = i.second;
 		bool expired = now > d.expires;
-		if (expired)
+		if (expired) {
 			didsomething = true;
+
+			if (listener != nullptr)
+				AnnounceLostUPnP(*listener, d.device);
+		}
+
 		return expired;
 	});
 

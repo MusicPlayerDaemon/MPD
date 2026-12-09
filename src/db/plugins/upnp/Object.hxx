@@ -69,6 +69,7 @@ public:
 		id.clear();
 		parent_id.clear();
 		url.clear();
+		name.clear();
 		type = Type::UNKNOWN;
 		item_class = ItemClass::UNKNOWN;
 		tag.Clear();
