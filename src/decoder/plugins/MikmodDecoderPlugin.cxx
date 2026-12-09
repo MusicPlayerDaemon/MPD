@@ -5,10 +5,13 @@
 #include "MikmodDecoderPlugin.hxx"
 #include "../DecoderAPI.hxx"
 #include "lib/fmt/PathFormatter.hxx"
-#include "lib/fmt/RuntimeError.hxx"
+#include "config/Block.hxx"
+#include "config/Parser.hxx"
+#include "pcm/CheckAudioFormat.hxx"
 #include "tag/Handler.hxx"
 #include "fs/NarrowPath.hxx"
 #include "fs/Path.hxx"
+#include "thread/Mutex.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 #include "Version.h"
@@ -16,6 +19,9 @@
 #include <mikmod.h>
 
 #include <cassert>
+#include <limits>
+#include <mutex>
+#include <stdexcept>
 
 static constexpr Domain mikmod_domain("mikmod");
 
@@ -88,16 +94,31 @@ static MDRIVER drv_mpd = {
 static bool mikmod_loop;
 static unsigned mikmod_sample_rate;
 
+/**
+ * libmikmod's player and mixer state is global, so only one decoder
+ * thread (i.e. one partition) may use it at a time.
+ */
+static Mutex mikmod_mutex;
+
 static bool
 mikmod_decoder_init(const ConfigBlock &block)
 {
 	static char params[] = "";
 
 	mikmod_loop = block.GetBlockValue("loop", false);
-	mikmod_sample_rate = block.GetPositiveValue("sample_rate", 44100U);
-	if (!audio_valid_sample_rate(mikmod_sample_rate))
-		throw FmtRuntimeError("Invalid sample rate in line {}: {}",
-				      block.line, mikmod_sample_rate);
+	if (const auto *param = block.GetBlockParam("sample_rate"))
+		mikmod_sample_rate = param->With([](const char *s){
+			const unsigned sample_rate = ParsePositive(s);
+			CheckSampleRate(sample_rate);
+
+			/* md_mixfreq is only 16 bit wide */
+			if (sample_rate > std::numeric_limits<decltype(md_mixfreq)>::max())
+				throw std::invalid_argument{"Sample rate too large for libmikmod"};
+
+			return sample_rate;
+		});
+	else
+		mikmod_sample_rate = 44100;
 
 	md_device = 0;
 	md_reverb = 0;
@@ -129,6 +150,12 @@ mikmod_decoder_finish() noexcept
 static void
 mikmod_decoder_file_decode(DecoderClient &client, Path path_fs)
 {
+	const std::unique_lock lock{mikmod_mutex, std::try_to_lock};
+	if (!lock.owns_lock())
+		/* not blocking, because that would prevent this
+		   thread from handling decoder commands */
+		throw std::runtime_error{"libmikmod is already in use by another partition"};
+
 	auto np = NarrowPath(path_fs);
 
 	MODULE *handle;
@@ -172,12 +199,14 @@ mikmod_decoder_scan_file(Path path_fs, TagHandler &handler) noexcept
 	if (title == nullptr)
 		return false;
 
-	handler.OnTag(TAG_TITLE, title);
+	if (*title != 0)
+		handler.OnTag(TAG_TITLE, title);
 	MikMod_free(title);
 	return true;
 }
 
 static constexpr const char *mikmod_decoder_suffixes[] = {
+	"669",
 	"amf",
 	"dsm",
 	"far",
@@ -187,10 +216,12 @@ static constexpr const char *mikmod_decoder_suffixes[] = {
 	"med",
 	"mod",
 	"mtm",
+	"okt",
 	"s3m",
 	"stm",
 	"stx",
 	"ult",
+	"umx",
 	"uni",
 	"xm",
 	nullptr
