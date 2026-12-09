@@ -4,21 +4,24 @@
 #include "config.h"
 #include "MikmodDecoderPlugin.hxx"
 #include "../DecoderAPI.hxx"
-#include "lib/fmt/PathFormatter.hxx"
+#include "../DecoderBuffer.hxx"
 #include "config/Block.hxx"
 #include "config/Parser.hxx"
+#include "input/InputStream.hxx"
 #include "pcm/CheckAudioFormat.hxx"
 #include "tag/Handler.hxx"
-#include "fs/NarrowPath.hxx"
-#include "fs/Path.hxx"
 #include "thread/Mutex.hxx"
+#include "util/ByteSizes.hxx"
+#include "util/Cast.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 #include "Version.h"
 
 #include <mikmod.h>
 
+#include <algorithm>
 #include <cassert>
+#include <cstdio> // for SEEK_SET, EOF
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -91,6 +94,157 @@ static MDRIVER drv_mpd = {
 	VC_VoiceRealVolume
 };
 
+/**
+ * An #MREADER implementation which reads from an #InputStream.
+ *
+ * libmikmod reads many single bytes, therefore this class uses a
+ * #DecoderBuffer.
+ */
+class MikmodInputStream {
+	MREADER reader{
+		.Seek = Seek,
+		.Tell = Tell,
+		.Read = Read,
+		.Get = Get,
+		.Eof = Eof,
+		.iobase = 0,
+		.prev_iobase = 0,
+	};
+
+	DecoderBuffer buffer;
+
+	/**
+	 * If non-zero, then libmikmod has seeked beyond the end of
+	 * the stream (which it does a lot while probing its
+	 * loaders); instead of seeking the #InputStream, we remember
+	 * the offset and fail all reads.
+	 */
+	offset_type past_end = 0;
+
+public:
+	MikmodInputStream(DecoderClient *client, InputStream &is) noexcept
+		:buffer(client, is, 64_KiB) {}
+
+	MikmodInputStream(const MikmodInputStream &) = delete;
+	MikmodInputStream &operator=(const MikmodInputStream &) = delete;
+
+	MREADER *GetReader() noexcept {
+		return &reader;
+	}
+
+private:
+	static MikmodInputStream &Cast(MREADER *reader) noexcept {
+		return ContainerCast(*reader, &MikmodInputStream::reader);
+	}
+
+	offset_type GetPosition() const noexcept {
+		return past_end != 0 ? past_end : buffer.GetOffset();
+	}
+
+	bool SeekTo(offset_type offset) noexcept {
+		if (const auto &is = buffer.GetStream();
+		    is.KnownSize() && offset > is.GetSize()) {
+			past_end = offset;
+			return true;
+		}
+
+		past_end = 0;
+		return buffer.Seek(offset);
+	}
+
+	bool ReadFull(std::span<std::byte> dest) noexcept {
+		if (past_end != 0)
+			return dest.empty();
+
+		while (!dest.empty()) {
+			const auto src = buffer.Read();
+			if (src.empty()) {
+				if (!buffer.Fill())
+					return false;
+				continue;
+			}
+
+			const std::size_t nbytes = std::min(src.size(), dest.size());
+			std::copy_n(src.begin(), nbytes, dest.begin());
+			buffer.Consume(nbytes);
+			dest = dest.subspan(nbytes);
+		}
+
+		return true;
+	}
+
+	/* "iobase" is the start of the module within the stream
+	   (e.g. inside an UMX file); libmikmod expects SEEK_SET
+	   and Tell() to be relative to it */
+
+	static int Seek(MREADER *reader, long offset, int whence) noexcept {
+		auto &mis = Cast(reader);
+		const auto &is = mis.buffer.GetStream();
+
+		offset_type base;
+		switch (whence) {
+		case SEEK_SET:
+			base = reader->iobase;
+			break;
+
+		case SEEK_CUR:
+			base = mis.GetPosition();
+			break;
+
+		case SEEK_END:
+			if (!is.KnownSize())
+				return -1;
+
+			base = is.GetSize();
+			break;
+
+		default:
+			return -1;
+		}
+
+		if (offset < 0 && offset_type(-offset) > base - reader->iobase)
+			return -1;
+
+		return mis.SeekTo(base + offset) ? 0 : -1;
+	}
+
+	static long Tell(MREADER *reader) noexcept {
+		const auto &mis = Cast(reader);
+		return mis.GetPosition() - reader->iobase;
+	}
+
+	static BOOL Read(MREADER *reader, void *ptr, size_t size) noexcept {
+		auto &mis = Cast(reader);
+
+		/* libmikmod expects all bytes to be read */
+		return mis.ReadFull({static_cast<std::byte *>(ptr), size});
+	}
+
+	static int Get(MREADER *reader) noexcept {
+		auto &mis = Cast(reader);
+		if (mis.past_end != 0)
+			return EOF;
+
+		const auto src = mis.buffer.Need(1);
+		if (src.empty())
+			return EOF;
+
+		const int ch = static_cast<int>(src.front());
+		mis.buffer.Consume(1);
+		return ch;
+	}
+
+	static BOOL Eof(MREADER *reader) noexcept {
+		auto &mis = Cast(reader);
+		const auto &is = mis.buffer.GetStream();
+
+		if (is.KnownSize())
+			return mis.GetPosition() >= is.GetSize();
+
+		return mis.buffer.Need(1).empty();
+	}
+};
+
 static bool mikmod_loop;
 static unsigned mikmod_sample_rate;
 
@@ -148,7 +302,7 @@ mikmod_decoder_finish() noexcept
 }
 
 static void
-mikmod_decoder_file_decode(DecoderClient &client, Path path_fs)
+mikmod_decoder_stream_decode(DecoderClient &client, InputStream &is)
 {
 	const std::unique_lock lock{mikmod_mutex, std::try_to_lock};
 	if (!lock.owns_lock())
@@ -156,16 +310,18 @@ mikmod_decoder_file_decode(DecoderClient &client, Path path_fs)
 		   thread from handling decoder commands */
 		throw std::runtime_error{"libmikmod is already in use by another partition"};
 
-	auto np = NarrowPath(path_fs);
-
 	MODULE *handle;
 	int ret;
 	SBYTE buffer[MIKMOD_FRAME_SIZE];
 
-	handle = Player_Load(np.c_str(), 128, 0);
+	{
+		MikmodInputStream mis{&client, is};
+		handle = Player_LoadGeneric(mis.GetReader(), 128, 0);
+	}
 
 	if (handle == nullptr) {
-		FmtError(mikmod_domain, "failed to open mod: {}", path_fs);
+		FmtWarning(mikmod_domain, "failed to load module: {}",
+			   MikMod_strerror(MikMod_errno));
 		return;
 	}
 
@@ -191,11 +347,12 @@ mikmod_decoder_file_decode(DecoderClient &client, Path path_fs)
 }
 
 static bool
-mikmod_decoder_scan_file(Path path_fs, TagHandler &handler) noexcept
+mikmod_decoder_scan_stream(InputStream &is, TagHandler &handler) noexcept
 {
-	/* not Player_Load(), because that would reconfigure the
-	   global mixer state used by the decoder thread */
-	char *title = Player_LoadTitle(NarrowPath{path_fs}.c_str());
+	/* not Player_LoadGeneric(), because that would reconfigure
+	   the global mixer state used by the decoder thread */
+	MikmodInputStream mis{nullptr, is};
+	char *title = Player_LoadTitleGeneric(mis.GetReader());
 	if (title == nullptr)
 		return false;
 
@@ -231,7 +388,7 @@ constexpr DecoderPlugin mikmod_decoder_plugin{
 	.name = "mikmod",
 	.init = mikmod_decoder_init,
 	.finish = mikmod_decoder_finish,
-	.file_decode = mikmod_decoder_file_decode,
-	.scan_file = mikmod_decoder_scan_file,
+	.stream_decode = mikmod_decoder_stream_decode,
+	.scan_stream = mikmod_decoder_scan_stream,
 	.suffixes = mikmod_decoder_suffixes,
 };
