@@ -18,6 +18,10 @@ ChunkedFilter::FilterPCM(std::span<const std::byte> src)
 {
 	assert(!flushed);
 
+	/* the caller must have called ReadMore() until it returned
+	   nothing */
+	assert(input.empty());
+
 	if (copy_input) {
 		input_copy = src;
 		input = input_copy;
