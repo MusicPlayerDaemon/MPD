@@ -127,6 +127,7 @@ protected:
 		case 'c':
 			if (!strcmp(name, "container")) {
 				object.Clear();
+				tag.Clear();
 				object.type = UPnPDirObject::Type::CONTAINER;
 
 				const char *id = GetAttribute(attrs, "id");
@@ -142,6 +143,7 @@ protected:
 		case 'i':
 			if (!strcmp(name, "item")) {
 				object.Clear();
+				tag.Clear();
 				object.type = UPnPDirObject::Type::ITEM;
 
 				const char *id = GetAttribute(attrs, "id");
