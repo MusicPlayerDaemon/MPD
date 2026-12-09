@@ -13,28 +13,6 @@
 
 class UpnpNeighborExplorer final
 	: public NeighborExplorer, UPnPDiscoveryListener {
-	struct Server {
-		std::string name, comment;
-
-		bool alive;
-
-		Server(std::string &&_name, std::string &&_comment)
-			:name(std::move(_name)), comment(std::move(_comment)),
-			 alive(true) {}
-		Server(const Server &) = delete;
-		Server &operator=(const Server &) = delete;
-
-		[[gnu::pure]]
-		bool operator==(const Server &other) const noexcept {
-			return name == other.name;
-		}
-
-		[[nodiscard]] [[gnu::pure]]
-		NeighborInfo Export() const noexcept {
-			return { "smb://" + name + "/", comment };
-		}
-	};
-
 	EventLoop &event_loop;
 
 	UPnPDeviceDirectory *discovery;
