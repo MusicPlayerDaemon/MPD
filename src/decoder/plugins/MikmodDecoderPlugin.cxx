@@ -199,7 +199,8 @@ mikmod_decoder_scan_file(Path path_fs, TagHandler &handler) noexcept
 	if (title == nullptr)
 		return false;
 
-	handler.OnTag(TAG_TITLE, title);
+	if (*title != 0)
+		handler.OnTag(TAG_TITLE, title);
 	MikMod_free(title);
 	return true;
 }

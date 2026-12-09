@@ -4,6 +4,7 @@ ver 0.25.2 (not yet released)
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
+  - mikmod: don't add an empty "Title" tag
 
 ver 0.25.1 (2026/12/03)
 * protocol
