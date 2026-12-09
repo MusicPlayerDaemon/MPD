@@ -49,6 +49,13 @@ class Bzip2InputStream final : public InputStream {
 
 	bool eof = false;
 
+	/**
+	 * Has at least one stream been decompressed completely?  A
+	 * file may consist of several concatenated streams (e.g. from
+	 * pbzip2).
+	 */
+	bool concatenated = false;
+
 	std::byte buffer[5000];
 
 public:
@@ -68,6 +75,11 @@ public:
 private:
 	void Open();
 	bool FillBuffer();
+
+	/**
+	 * Prepare for decompressing the next concatenated stream.
+	 */
+	void Restart();
 };
 
 /* archive open && listing routine */
@@ -124,6 +136,19 @@ Bzip2InputStream::FillBuffer()
 	return true;
 }
 
+inline void
+Bzip2InputStream::Restart()
+{
+	BZ2_bzDecompressEnd(&bzstream);
+
+	/* this does not modify next_in/avail_in and
+	   next_out/avail_out */
+	if (BZ2_bzDecompressInit(&bzstream, 0, 0) != BZ_OK)
+		throw std::runtime_error("BZ2_bzDecompressInit() has failed");
+
+	concatenated = true;
+}
+
 size_t
 Bzip2InputStream::Read(std::unique_lock<Mutex> &lock, std::span<std::byte> dest)
 {
@@ -143,6 +168,19 @@ Bzip2InputStream::Read(std::unique_lock<Mutex> &lock, std::span<std::byte> dest)
 		const int bz_result = BZ2_bzDecompress(&bzstream);
 
 		if (bz_result == BZ_STREAM_END) {
+			if (!FillBuffer()) {
+				eof = true;
+				break;
+			}
+
+			/* there is another stream */
+			Restart();
+			continue;
+		}
+
+		if (bz_result == BZ_DATA_ERROR_MAGIC && concatenated) {
+			/* trailing garbage after the last stream;
+			   ignore it, like bzip2 does */
 			eof = true;
 			break;
 		}

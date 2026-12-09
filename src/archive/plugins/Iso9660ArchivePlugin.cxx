@@ -31,7 +31,7 @@ struct Iso9660 {
 	iso9660_t *const iso;
 
 	explicit Iso9660(Path path)
-		:iso(iso9660_open(path.c_str())) {
+		:iso(iso9660_open_ext(path.c_str(), ISO_EXTENSION_ALL)) {
 		if (iso == nullptr)
 			throw FmtRuntimeError("Failed to open ISO9660 file {:?}",
 					      path);
@@ -95,6 +95,7 @@ Iso9660ArchiveFile::Visit(char *path, size_t length, size_t capacity,
 		auto *statbuf = (iso9660_stat_t *)
 			_cdio_list_node_data(entnode);
 		const char *filename = statbuf->filename;
+
 		if (StringIsEqual(filename, ".")) {
 			/* remember the start sector of this
 			   directory, so other entries pointing to it
@@ -107,6 +108,17 @@ Iso9660ArchiveFile::Visit(char *path, size_t length, size_t capacity,
 			/* skip empty names (libcdio bug?) */
 			/* skip special names like "." and ".." */
 			continue;
+
+		/* without Joliet and Rock Ridge, these are raw
+		   ISO9660 names like "TRACK_01.FLA;1"; translate them
+		   to "track_01.fla" (the length is limited to 255 by
+		   the directory record) */
+		char translated[256];
+		if (statbuf->rr.b3_rock != yep &&
+		    iso9660_ifs_get_joliet_level(iso->iso) == 0) {
+			iso9660_name_translate(filename, translated);
+			filename = translated;
+		}
 
 		if (!VerifyRelativePathUTF8(filename))
 			continue;

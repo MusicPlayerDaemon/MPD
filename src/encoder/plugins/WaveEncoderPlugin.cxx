@@ -127,6 +127,17 @@ WaveEncoder::WaveEncoder(AudioFormat &audio_format) noexcept
 	buffer.Append(sizeof(*header));
 }
 
+/**
+ * 8 bit WAVE samples are unsigned.
+ */
+static size_t
+pcm8_to_wave(uint8_t *dst8, const uint8_t *src8, size_t length) noexcept
+{
+	for (size_t i = 0; i < length; ++i)
+		dst8[i] = src8[i] ^ 0x80;
+	return length;
+}
+
 static size_t
 pcm16_to_wave(uint16_t *dst16, const uint16_t *src16, size_t length)
 {
@@ -176,6 +187,10 @@ WaveEncoder::Write(std::span<const std::byte> src)
 	if (IsLittleEndian()) {
 		switch (bits) {
 		case 8:
+			length = pcm8_to_wave((uint8_t *)dst,
+					      (const uint8_t *)src.data(),
+					      length);
+			break;
 		case 16:
 		case 32:// optimized cases
 			memcpy(dst, src.data(), length);
@@ -189,7 +204,9 @@ WaveEncoder::Write(std::span<const std::byte> src)
 	} else {
 		switch (bits) {
 		case 8:
-			memcpy(dst, src.data(), length);
+			length = pcm8_to_wave((uint8_t *)dst,
+					      (const uint8_t *)src.data(),
+					      length);
 			break;
 		case 16:
 			length = pcm16_to_wave((uint16_t *)dst,

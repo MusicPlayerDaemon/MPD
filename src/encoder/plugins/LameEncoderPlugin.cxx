@@ -2,6 +2,7 @@
 // Copyright The Music Player Daemon Project
 
 #include "LameEncoderPlugin.hxx"
+#include "MpegSampleRate.hxx"
 #include "../EncoderAPI.hxx"
 #include "pcm/AudioFormat.hxx"
 #include "lib/fmt/RuntimeError.hxx"
@@ -64,9 +65,10 @@ PreparedLameEncoder::PreparedLameEncoder(const ConfigBlock &block)
 
 		quality = float(ParseDouble(value, &endptr));
 
-		if (*endptr != '\0' || quality < -1.0f || quality > 10.0f)
+		/* lame_set_VBR_q() accepts only 0 to 9 */
+		if (*endptr != '\0' || quality < 0.0f || quality > 9.0f)
 			throw FmtRuntimeError("quality {:?} is not a number in the "
-					      "range -1 to 10",
+					      "range 0 to 9",
 					      value);
 
 		if (block.GetBlockValue("bitrate") != nullptr)
@@ -96,7 +98,7 @@ static void
 lame_encoder_setup(lame_global_flags *gfp, float quality, int bitrate,
 		   const AudioFormat &audio_format)
 {
-	if (quality >= -1.0f) {
+	if (quality >= 0.0f) {
 		/* a quality was configured (VBR) */
 
 		if (0 != lame_set_VBR(gfp, vbr_rh))
@@ -129,6 +131,7 @@ PreparedLameEncoder::Open(AudioFormat &audio_format)
 {
 	audio_format.format = SampleFormat::S16;
 	audio_format.channels = LameEncoder::CHANNELS;
+	audio_format.sample_rate = LimitMpegSampleRate(audio_format.sample_rate);
 
 	auto gfp = lame_init();
 	if (gfp == nullptr)

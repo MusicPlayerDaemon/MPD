@@ -33,8 +33,14 @@ decoder_read_much(DecoderClient *client, InputStream &is,
 
 	while (!dest.empty() && !is.LockIsEOF()) {
 		size_t nbytes = decoder_read(client, is, dest);
-		if (nbytes == 0)
-			return false;
+		if (nbytes == 0) {
+			if (is.KnownSize())
+				return 0;
+
+			/* with unknown size, this is how end of file
+			   is detected; return what we have so far */
+			break;
+		}
 
 		dest = dest.subspan(nbytes);
 		total += nbytes;
