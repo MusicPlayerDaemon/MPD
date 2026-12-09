@@ -1,5 +1,6 @@
 ver 0.25.2 (not yet released)
 * decoder
+  - adplug: fix playback speed
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
 
 ver 0.25.1 (2026/12/03)

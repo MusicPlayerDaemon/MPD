@@ -12,6 +12,7 @@
 #include <adplug/adplug.h>
 #include <adplug/emuopl.h>
 
+#include <algorithm>
 #include <cassert>
 #include <memory>
 
@@ -31,6 +32,15 @@ adplug_init(const ConfigBlock &block)
 	return true;
 }
 
+/**
+ * Returns the number of frames to be rendered for the current tick.
+ */
+static double
+adplug_tick_frames(CPlayer &player) noexcept
+{
+	return sample_rate / static_cast<double>(player.getrefresh());
+}
+
 static void
 adplug_file_decode(DecoderClient &client, Path path_fs)
 {
@@ -47,19 +57,31 @@ adplug_file_decode(DecoderClient &client, Path path_fs)
 	client.Ready(audio_format, false,
 		     SongTime::FromMS(player->songlength()));
 
-	DecoderCommand cmd;
+	/* the number of frames which remain to be rendered for the
+	   current tick */
+	double frames = 0;
 
-	do {
-		if (!player->update())
-			break;
+	while (true) {
+		if (frames < 1) {
+			/* advance to the next tick */
+			if (!player->update())
+				break;
+
+			frames += adplug_tick_frames(*player);
+			continue;
+		}
 
 		int16_t buffer[2048];
-		constexpr unsigned frames_per_buffer = std::size(buffer) / 2;
-		opl.update(buffer, frames_per_buffer);
-		cmd = client.SubmitAudio(nullptr,
-					 std::span{buffer},
-					 0);
-	} while (cmd == DecoderCommand::NONE);
+		const std::size_t n_frames = std::min<std::size_t>(frames,
+								   std::size(buffer) / 2);
+		opl.update(buffer, n_frames);
+		frames -= n_frames;
+
+		if (client.SubmitAudio(nullptr,
+				       std::span{buffer, n_frames * 2},
+				       0) != DecoderCommand::NONE)
+			break;
+	}
 }
 
 static void
