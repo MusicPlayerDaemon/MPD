@@ -39,3 +39,39 @@ TEST(UpnpDirectory, Parse)
 	EXPECT_EQ(item.url, "http://192.168.1.2:8096/a?x=1&y=2&z=3");
 	EXPECT_STREQ(item.tag.GetValue(TAG_ARTIST), "A & B");
 }
+
+TEST(UpnpDirectory, RejectedObject)
+{
+	/* the tags, duration and name of a rejected object (here: a
+	   video item) must not be applied to the next object */
+	UPnPDirContent content;
+	content.Parse(R"(<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
+<item id="1" parentID="0"><dc:title>Video</dc:title><upnp:artist>Leaked</upnp:artist><upnp:class>object.item.videoItem</upnp:class><res duration="1:00:00">http://h/v</res></item>
+<item id="2" parentID="0"><dc:title>Song</dc:title><upnp:class>object.item.audioItem.musicTrack</upnp:class><res>http://h/a</res></item>
+<item id="3" parentID="0"><upnp:class>object.item.audioItem.musicTrack</upnp:class><res>http://h/b</res></item>
+</DIDL-Lite>)"sv);
+
+	ASSERT_EQ(content.objects.size(), 1U);
+
+	const auto &item = content.objects[0];
+	EXPECT_EQ(item.id, "2");
+	EXPECT_EQ(item.name, "Song");
+	EXPECT_EQ(item.tag.GetValue(TAG_ARTIST), nullptr);
+	EXPECT_TRUE(item.tag.duration.IsNegative());
+}
+
+TEST(UpnpDirectory, MultipleResources)
+{
+	/* the first <res> is the primary resource; others are
+	   transcoded variants */
+	UPnPDirContent content;
+	content.Parse(R"(<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
+<item id="1" parentID="0"><dc:title>Song</dc:title><upnp:class>object.item.audioItem.musicTrack</upnp:class><res protocolInfo="http-get:*:audio/flac:*" duration="0:03:00">http://h/original.flac</res><res protocolInfo="http-get:*:audio/mpeg:*" duration="0:03:01">http://h/transcoded.mp3</res></item>
+</DIDL-Lite>)"sv);
+
+	ASSERT_EQ(content.objects.size(), 1U);
+
+	const auto &item = content.objects[0];
+	EXPECT_EQ(item.url, "http://h/original.flac");
+	EXPECT_EQ(item.tag.duration.ToMS(), 180000);
+}

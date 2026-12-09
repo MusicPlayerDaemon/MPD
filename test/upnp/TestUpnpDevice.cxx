@@ -94,3 +94,37 @@ TEST(UpnpDevice, ForeignControlURL)
 	EXPECT_TRUE(ParseDevice({}, "http://192.168.1.2:8097/cd/control").services.empty());
 	EXPECT_TRUE(ParseDevice({}, "https://192.168.1.2:8096/cd/control").services.empty());
 }
+
+TEST(UpnpDevice, EmbeddedDevice)
+{
+	/* the values of embedded devices must not be appended to
+	   the root device's values */
+	UPnPDevice device;
+	device.Parse(description_url, R"(<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<device>
+<deviceType>urn:schemas-upnp-org:device:MediaServer:1</deviceType>
+<friendlyName>Root</friendlyName>
+<UDN>uuid:root</UDN>
+<serviceList>
+<service>
+<serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType>
+<controlURL>/cd/control</controlURL>
+</service>
+</serviceList>
+<deviceList>
+<device>
+<deviceType>urn:schemas-upnp-org:device:Other:1</deviceType>
+<friendlyName>Embedded</friendlyName>
+<UDN>uuid:embedded</UDN>
+</device>
+</deviceList>
+</device>
+</root>
+)"sv);
+
+	EXPECT_EQ(device.deviceType, "urn:schemas-upnp-org:device:MediaServer:1");
+	EXPECT_EQ(device.friendlyName, "Root");
+	EXPECT_EQ(device.UDN, "uuid:root");
+	EXPECT_FALSE(device.services.empty());
+}
