@@ -7,6 +7,7 @@
 #include "input/InputStream.hxx"
 #include "tag/Handler.hxx"
 #include "lib/fmt/RuntimeError.hxx"
+#include "thread/Mutex.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 
@@ -19,6 +20,7 @@
 #include <libmodplug/modplug.h>
 
 #include <cassert>
+#include <mutex>
 
 static constexpr Domain modplug_domain("modplug");
 
@@ -26,6 +28,12 @@ static constexpr size_t MODPLUG_FRAME_SIZE = 4096;
 
 static int modplug_loop_count;
 static unsigned char modplug_resampling_mode;
+
+/**
+ * libmodplug's settings and mixer state are global, so all libmodplug
+ * calls must be serialized.
+ */
+static Mutex modplug_mutex;
 
 static bool
 modplug_decoder_init(const ConfigBlock &block)
@@ -61,8 +69,8 @@ LoadModPlugFile(DecoderClient *client, InputStream &is)
 		return nullptr;
 	}
 
-	ModPlugFile *f = ModPlug_Load(buffer.data(), buffer.size());
-	return f;
+	const std::lock_guard lock{modplug_mutex};
+	return ModPlug_Load(buffer.data(), buffer.size());
 }
 
 static void
@@ -72,15 +80,18 @@ mod_decode(DecoderClient &client, InputStream &is)
 	int ret;
 	char audio_buffer[MODPLUG_FRAME_SIZE];
 
-	ModPlug_GetSettings(&settings);
-	/* alter setting */
-	settings.mResamplingMode = modplug_resampling_mode;
-	settings.mChannels = 2;
-	settings.mBits = 16;
-	settings.mFrequency = 44100;
-	settings.mLoopCount = modplug_loop_count;
-	/* insert more setting changes here */
-	ModPlug_SetSettings(&settings);
+	{
+		const std::lock_guard lock{modplug_mutex};
+		ModPlug_GetSettings(&settings);
+		/* alter setting */
+		settings.mResamplingMode = modplug_resampling_mode;
+		settings.mChannels = 2;
+		settings.mBits = 16;
+		settings.mFrequency = 44100;
+		settings.mLoopCount = modplug_loop_count;
+		/* insert more setting changes here */
+		ModPlug_SetSettings(&settings);
+	}
 
 	ModPlugFile *f = LoadModPlugFile(&client, is);
 	if (f == nullptr) {
@@ -96,7 +107,11 @@ mod_decode(DecoderClient &client, InputStream &is)
 
 	DecoderCommand cmd;
 	do {
-		ret = ModPlug_Read(f, audio_buffer, MODPLUG_FRAME_SIZE);
+		{
+			const std::lock_guard lock{modplug_mutex};
+			ret = ModPlug_Read(f, audio_buffer, MODPLUG_FRAME_SIZE);
+		}
+
 		if (ret <= 0)
 			break;
 
@@ -105,12 +120,14 @@ mod_decode(DecoderClient &client, InputStream &is)
 					 0);
 
 		if (cmd == DecoderCommand::SEEK) {
+			const std::lock_guard lock{modplug_mutex};
 			ModPlug_Seek(f, client.GetSeekTime().ToMS());
 			client.CommandFinished();
 		}
 
 	} while (cmd != DecoderCommand::STOP);
 
+	const std::lock_guard lock{modplug_mutex};
 	ModPlug_Unload(f);
 }
 
@@ -120,6 +137,8 @@ modplug_scan_stream(InputStream &is, TagHandler &handler) noexcept
 	ModPlugFile *f = LoadModPlugFile(nullptr, is);
 	if (f == nullptr)
 		return false;
+
+	const std::lock_guard lock{modplug_mutex};
 
 	handler.OnDuration(SongTime::FromMS(ModPlug_GetLength(f)));
 
