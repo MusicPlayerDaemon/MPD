@@ -2,6 +2,7 @@ ver 0.25.2 (not yet released)
 * decoder
   - adplug: fix playback speed
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
+  - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
 
 ver 0.25.1 (2026/12/03)
 * protocol

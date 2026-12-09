@@ -18,6 +18,8 @@
 #include <mikmod.h>
 
 #include <cassert>
+#include <limits>
+#include <stdexcept>
 
 static constexpr Domain mikmod_domain("mikmod");
 
@@ -100,6 +102,11 @@ mikmod_decoder_init(const ConfigBlock &block)
 		mikmod_sample_rate = param->With([](const char *s){
 			const unsigned sample_rate = ParsePositive(s);
 			CheckSampleRate(sample_rate);
+
+			/* md_mixfreq is only 16 bit wide */
+			if (sample_rate > std::numeric_limits<decltype(md_mixfreq)>::max())
+				throw std::invalid_argument{"Sample rate too large for libmikmod"};
+
 			return sample_rate;
 		});
 	else
