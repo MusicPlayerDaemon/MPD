@@ -316,8 +316,11 @@ static constexpr const char *sndfile_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin sndfile_decoder_plugin =
-	DecoderPlugin("sndfile", sndfile_stream_decode, sndfile_scan_stream)
-	.WithInit(sndfile_init)
-	.WithSuffixes(sndfile_suffixes)
-	.WithMimeTypes(sndfile_mime_types);
+constexpr DecoderPlugin sndfile_decoder_plugin{
+	.name = "sndfile",
+	.init = sndfile_init,
+	.stream_decode = sndfile_stream_decode,
+	.scan_stream = sndfile_scan_stream,
+	.suffixes = sndfile_suffixes,
+	.mime_types = sndfile_mime_types,
+};

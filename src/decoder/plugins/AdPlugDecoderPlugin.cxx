@@ -107,7 +107,10 @@ static constexpr const char *adplug_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin adplug_decoder_plugin =
-	DecoderPlugin("adplug", adplug_file_decode, adplug_scan_file)
-	.WithInit(adplug_init)
-	.WithSuffixes(adplug_suffixes);
+constexpr DecoderPlugin adplug_decoder_plugin{
+	.name = "adplug",
+	.init = adplug_init,
+	.file_decode = adplug_file_decode,
+	.scan_file = adplug_scan_file,
+	.suffixes = adplug_suffixes,
+};

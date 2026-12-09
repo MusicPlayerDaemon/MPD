@@ -894,9 +894,14 @@ static constexpr const char *ffmpeg_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin ffmpeg_decoder_plugin =
-	DecoderPlugin("ffmpeg", ffmpeg_decode, ffmpeg_scan_stream)
-	.WithInit(ffmpeg_init, ffmpeg_finish)
-	.WithProtocols(ffmpeg_protocols, ffmpeg_uri_decode)
-	.WithSuffixes(ffmpeg_suffixes)
-	.WithMimeTypes(ffmpeg_mime_types);
+constexpr DecoderPlugin ffmpeg_decoder_plugin{
+	.name = "ffmpeg",
+	.init = ffmpeg_init,
+	.finish = ffmpeg_finish,
+	.suffixes_function = ffmpeg_suffixes,
+	.protocols = ffmpeg_protocols,
+	.uri_decode = ffmpeg_uri_decode,
+	.stream_decode = ffmpeg_decode,
+	.scan_stream = ffmpeg_scan_stream,
+	.mime_types = ffmpeg_mime_types,
+};

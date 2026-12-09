@@ -593,9 +593,13 @@ static constexpr const char *mpg123_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin mpg123_decoder_plugin =
-	DecoderPlugin("mpg123",
-		      mpd_mpg123_stream_decode, mpd_mpg123_scan_stream,
-		      mpd_mpg123_file_decode, mpd_mpg123_scan_file)
-	.WithInit(mpd_mpg123_init, mpd_mpg123_finish)
-	.WithSuffixes(mpg123_suffixes);
+constexpr DecoderPlugin mpg123_decoder_plugin{
+	.name = "mpg123",
+	.init = mpd_mpg123_init,
+	.finish = mpd_mpg123_finish,
+	.stream_decode = mpd_mpg123_stream_decode,
+	.file_decode = mpd_mpg123_file_decode,
+	.scan_file = mpd_mpg123_scan_file,
+	.scan_stream = mpd_mpg123_scan_stream,
+	.suffixes = mpg123_suffixes,
+};

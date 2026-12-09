@@ -514,8 +514,11 @@ static constexpr const char *dsdiff_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin dsdiff_decoder_plugin =
-	DecoderPlugin("dsdiff", dsdiff_stream_decode, dsdiff_scan_stream)
-	.WithInit(dsdiff_init)
-	.WithSuffixes(dsdiff_suffixes)
-	.WithMimeTypes(dsdiff_mime_types);
+constexpr DecoderPlugin dsdiff_decoder_plugin{
+	.name = "dsdiff",
+	.init = dsdiff_init,
+	.stream_decode = dsdiff_stream_decode,
+	.scan_stream = dsdiff_scan_stream,
+	.suffixes = dsdiff_suffixes,
+	.mime_types = dsdiff_mime_types,
+};

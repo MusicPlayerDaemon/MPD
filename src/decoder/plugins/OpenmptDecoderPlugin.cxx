@@ -152,7 +152,10 @@ static constexpr const char *mod_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin openmpt_decoder_plugin =
-	DecoderPlugin("openmpt", mod_decode, openmpt_scan_stream)
-	.WithInit(openmpt_decoder_init)
-	.WithSuffixes(mod_suffixes);
+constexpr DecoderPlugin openmpt_decoder_plugin{
+	.name = "openmpt",
+	.init = openmpt_decoder_init,
+	.stream_decode = mod_decode,
+	.scan_stream = openmpt_scan_stream,
+	.suffixes = mod_suffixes,
+};

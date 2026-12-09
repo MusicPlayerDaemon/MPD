@@ -525,8 +525,11 @@ static constexpr const char *opus_mime_types[] = {
 
 } /* anonymous namespace */
 
-constexpr DecoderPlugin opus_decoder_plugin =
-	DecoderPlugin("opus", mpd_opus_stream_decode, mpd_opus_scan_stream)
-	.WithInit(mpd_opus_init)
-	.WithSuffixes(opus_suffixes)
-	.WithMimeTypes(opus_mime_types);
+constexpr DecoderPlugin opus_decoder_plugin{
+	.name = "opus",
+	.init = mpd_opus_init,
+	.stream_decode = mpd_opus_stream_decode,
+	.scan_stream = mpd_opus_scan_stream,
+	.suffixes = opus_suffixes,
+	.mime_types = opus_mime_types,
+};

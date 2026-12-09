@@ -386,12 +386,15 @@ static constexpr const char *oggflac_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin oggflac_decoder_plugin =
-	DecoderPlugin("oggflac", oggflac_decode, oggflac_scan_stream,
-		      nullptr, oggflac_scan_file)
-	.WithInit(oggflac_init)
-	.WithSuffixes(oggflac_suffixes)
-	.WithMimeTypes(oggflac_mime_types);
+constexpr DecoderPlugin oggflac_decoder_plugin{
+	.name = "oggflac",
+	.init = oggflac_init,
+	.stream_decode = oggflac_decode,
+	.scan_file = oggflac_scan_file,
+	.scan_stream = oggflac_scan_stream,
+	.suffixes = oggflac_suffixes,
+	.mime_types = oggflac_mime_types,
+};
 
 static constexpr const char *flac_suffixes[] = { "flac", nullptr };
 static constexpr const char *flac_mime_types[] = {
@@ -402,8 +405,11 @@ static constexpr const char *flac_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin flac_decoder_plugin =
-	DecoderPlugin("flac", flac_decode, flac_scan_stream,
-		      nullptr, flac_scan_file)
-	.WithSuffixes(flac_suffixes)
-	.WithMimeTypes(flac_mime_types);
+constexpr DecoderPlugin flac_decoder_plugin{
+	.name = "flac",
+	.stream_decode = flac_decode,
+	.scan_file = flac_scan_file,
+	.scan_stream = flac_scan_stream,
+	.suffixes = flac_suffixes,
+	.mime_types = flac_mime_types,
+};

@@ -461,7 +461,10 @@ static constexpr const char *faad_mime_types[] = {
 	"audio/aac", "audio/aacp", nullptr
 };
 
-constexpr DecoderPlugin faad_decoder_plugin =
-	DecoderPlugin("faad", FaadDecodeStream, FaadScanStream)
-	.WithSuffixes(faad_suffixes)
-	.WithMimeTypes(faad_mime_types);
+constexpr DecoderPlugin faad_decoder_plugin{
+	.name = "faad",
+	.stream_decode = FaadDecodeStream,
+	.scan_stream = FaadScanStream,
+	.suffixes = faad_suffixes,
+	.mime_types = faad_mime_types,
+};

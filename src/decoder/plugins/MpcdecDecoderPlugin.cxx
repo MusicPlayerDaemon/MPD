@@ -270,6 +270,9 @@ mpcdec_scan_stream(InputStream &is, TagHandler &handler)
 
 static constexpr const char *mpcdec_suffixes[] = { "mpc", nullptr };
 
-constexpr DecoderPlugin mpcdec_decoder_plugin =
-	DecoderPlugin("mpcdec", mpcdec_decode, mpcdec_scan_stream)
-	.WithSuffixes(mpcdec_suffixes);
+constexpr DecoderPlugin mpcdec_decoder_plugin{
+	.name = "mpcdec",
+	.stream_decode = mpcdec_decode,
+	.scan_stream = mpcdec_scan_stream,
+	.suffixes = mpcdec_suffixes,
+};

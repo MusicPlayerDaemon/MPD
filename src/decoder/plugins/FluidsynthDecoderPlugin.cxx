@@ -411,8 +411,11 @@ static constexpr const char *fluidsynth_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin fluidsynth_decoder_plugin =
-	DecoderPlugin("fluidsynth",
-		      fluidsynth_file_decode, fluidsynth_scan_file)
-	.WithInit(fluidsynth_init, fluidsynth_finish)
-	.WithSuffixes(fluidsynth_suffixes);
+constexpr DecoderPlugin fluidsynth_decoder_plugin{
+	.name = "fluidsynth",
+	.init = fluidsynth_init,
+	.finish = fluidsynth_finish,
+	.file_decode = fluidsynth_file_decode,
+	.scan_file = fluidsynth_scan_file,
+	.suffixes = fluidsynth_suffixes,
+};

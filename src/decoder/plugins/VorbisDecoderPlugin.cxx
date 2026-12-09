@@ -422,8 +422,11 @@ static constexpr const char *vorbis_mime_types[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin vorbis_decoder_plugin =
-	DecoderPlugin("vorbis", vorbis_stream_decode, vorbis_scan_stream)
-	.WithInit(vorbis_init)
-	.WithSuffixes(vorbis_suffixes)
-	.WithMimeTypes(vorbis_mime_types);
+constexpr DecoderPlugin vorbis_decoder_plugin{
+	.name = "vorbis",
+	.init = vorbis_init,
+	.stream_decode = vorbis_stream_decode,
+	.scan_stream = vorbis_scan_stream,
+	.suffixes = vorbis_suffixes,
+	.mime_types = vorbis_mime_types,
+};
