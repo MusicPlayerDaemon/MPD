@@ -8,6 +8,7 @@
 #include "tag/Handler.hxx"
 #include "tag/Type.hxx"
 #include "util/Domain.hxx"
+#include "util/StringStrip.hxx"
 #include "Log.hxx"
 
 #include <libopenmpt/libopenmpt.hpp>
@@ -151,6 +152,10 @@ mod_decode(DecoderClient &client, InputStream &is)
 static void
 ScanTag(TagHandler &handler, TagType type, std::string_view value) noexcept
 {
+	/* e.g. the "message" of MOD files is made of sample names,
+	   one per line, many of which are empty */
+	value = StripRight(value);
+
 	if (!value.empty())
 		handler.OnTag(type, value);
 }
