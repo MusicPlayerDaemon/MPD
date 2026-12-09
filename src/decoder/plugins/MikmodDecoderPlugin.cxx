@@ -5,7 +5,9 @@
 #include "MikmodDecoderPlugin.hxx"
 #include "../DecoderAPI.hxx"
 #include "lib/fmt/PathFormatter.hxx"
-#include "lib/fmt/RuntimeError.hxx"
+#include "config/Block.hxx"
+#include "config/Parser.hxx"
+#include "pcm/CheckAudioFormat.hxx"
 #include "tag/Handler.hxx"
 #include "fs/NarrowPath.hxx"
 #include "fs/Path.hxx"
@@ -94,10 +96,14 @@ mikmod_decoder_init(const ConfigBlock &block)
 	static char params[] = "";
 
 	mikmod_loop = block.GetBlockValue("loop", false);
-	mikmod_sample_rate = block.GetPositiveValue("sample_rate", 44100U);
-	if (!audio_valid_sample_rate(mikmod_sample_rate))
-		throw FmtRuntimeError("Invalid sample rate in line {}: {}",
-				      block.line, mikmod_sample_rate);
+	if (const auto *param = block.GetBlockParam("sample_rate"))
+		mikmod_sample_rate = param->With([](const char *s){
+			const unsigned sample_rate = ParsePositive(s);
+			CheckSampleRate(sample_rate);
+			return sample_rate;
+		});
+	else
+		mikmod_sample_rate = 44100;
 
 	md_device = 0;
 	md_reverb = 0;
