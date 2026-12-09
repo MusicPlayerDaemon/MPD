@@ -61,12 +61,12 @@ UpnpClientGlobalInit(const char* iface)
 		const std::lock_guard protect{upnp_client_init_mutex};
 		if (upnp_client_ref == 0)
 			DoInit();
+
+		++upnp_client_ref;
 	} catch (...) {
 		UpnpGlobalFinish();
 		throw;
 	}
-
-	++upnp_client_ref;
 	return upnp_client_handle;
 }
 
