@@ -27,9 +27,7 @@ static int openmpt_volume_ramping;
 static bool openmpt_sync_samples;
 static std::string_view openmpt_at_end;
 static bool openmpt_emulate_amiga;
-#if OPENMPT_API_VERSION_AT_LEAST(0,5,0)
 static std::string_view openmpt_emulate_amiga_type;
-#endif
 
 static bool
 openmpt_decoder_init(const ConfigBlock &block)
@@ -42,9 +40,7 @@ openmpt_decoder_init(const ConfigBlock &block)
 	openmpt_sync_samples = block.GetBlockValue("sync_samples", true);
 	openmpt_at_end = block.GetBlockValue("at_end", "fadeout");
 	openmpt_emulate_amiga = block.GetBlockValue("emulate_amiga", true);
-#if OPENMPT_API_VERSION_AT_LEAST(0,5,0)
 	openmpt_emulate_amiga_type = block.GetBlockValue("emulate_amiga_type", "auto");
-#endif
 
 	return true;
 }
@@ -73,16 +69,10 @@ mod_decode(DecoderClient &client, InputStream &is)
 		mod.set_render_param(mod.RENDER_INTERPOLATIONFILTER_LENGTH, 0);
 	}
 	mod.set_render_param(mod.RENDER_VOLUMERAMPING_STRENGTH, openmpt_volume_ramping);
-#if OPENMPT_API_VERSION_AT_LEAST(0,5,0)
 	mod.ctl_set_boolean("seek.sync_samples", openmpt_sync_samples);
 	mod.ctl_set_boolean("render.resampler.emulate_amiga", openmpt_emulate_amiga);
 	mod.ctl_set_text("render.resampler.emulate_amiga_type", openmpt_emulate_amiga_type);
 	mod.ctl_set_text("play.at_end", openmpt_at_end);
-#else
-	mod.ctl_set("seek.sync_samples", std::to_string((unsigned)openmpt_sync_samples));
-	mod.ctl_set("render.resampler.emulate_amiga", std::to_string((unsigned)openmpt_emulate_amiga));
-	mod.ctl_set("play.at_end", std::string{openmpt_at_end});
-#endif
 
 	static constexpr unsigned channels = 2;
 	static constexpr AudioFormat audio_format(OPENMPT_SAMPLE_RATE, SampleFormat::FLOAT, channels);
