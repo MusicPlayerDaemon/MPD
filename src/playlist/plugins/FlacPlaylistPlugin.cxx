@@ -21,21 +21,20 @@
 static auto
 ToSongEnumerator(const char *uri,
 		 const FLAC__StreamMetadata_CueSheet &c,
-		 const unsigned sample_rate,
-		 const FLAC__uint64 total_samples) noexcept
+		 const unsigned sample_rate) noexcept
 {
 	std::forward_list<DetachedSong> songs;
 	auto tail = songs.before_begin();
 
-	for (unsigned i = 0; i < c.num_tracks; ++i) {
+	/* the last track is the lead-out, which marks the end of the
+	   previous track */
+	for (unsigned i = 0; i + 1 < c.num_tracks; ++i) {
 		const auto &track = c.tracks[i];
 		if (track.type != 0)
 			continue;
 
 		const FLAC__uint64 start = track.offset;
-		const FLAC__uint64 end = i + 1 < c.num_tracks
-			? c.tracks[i + 1].offset
-			: total_samples;
+		const FLAC__uint64 end = c.tracks[i + 1].offset;
 
 		tail = songs.emplace_after(tail, uri);
 		auto &song = *tail;
@@ -57,14 +56,12 @@ flac_playlist_open_stream(InputStreamPtr &&is)
 	FlacMetadataIterator iterator((FLAC__Metadata_Chain *)chain);
 
 	unsigned sample_rate = 0;
-	FLAC__uint64 total_samples;
 
 	do {
 		auto &block = *iterator.GetBlock();
 		switch (block.type) {
 		case FLAC__METADATA_TYPE_STREAMINFO:
 			sample_rate = block.data.stream_info.sample_rate;
-			total_samples = block.data.stream_info.total_samples;
 			break;
 
 		case FLAC__METADATA_TYPE_CUESHEET:
@@ -72,7 +69,7 @@ flac_playlist_open_stream(InputStreamPtr &&is)
 				break;
 
 			return ToSongEnumerator("", block.data.cue_sheet,
-						sample_rate, total_samples);
+						sample_rate);
 
 		default:
 			break;
