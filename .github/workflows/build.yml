@@ -90,7 +90,10 @@ jobs:
             libfluidsynth-dev libgme-dev libmikmod-dev libmodplug-dev \
             libmpcdec-dev libwavpack-dev libwildmidi-dev \
             libsidplayfp-dev \
-            libavcodec-dev libavformat-dev \
+            libavcodec-dev libavformat-dev libavfilter-dev \
+            libopenmpt-dev \
+            liburing-dev \
+            genisoimage \
             libmp3lame-dev libtwolame-dev libshine-dev \
             libsamplerate0-dev libsoxr-dev \
             libbz2-dev libcdio-paranoia-dev libiso9660-dev \
@@ -119,6 +122,9 @@ jobs:
             -Dsystemd=enabled \
             -Dpcre=enabled \
             -Dsidplay=enabled \
+            -Dffmpeg=enabled \
+            -Dopenmpt=enabled \
+            -Dio_uring=enabled \
             --wrap-mode nofallback \
             ${{ matrix.meson_options }} \
             output/full
