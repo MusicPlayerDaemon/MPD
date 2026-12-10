@@ -64,6 +64,15 @@ protected:
 	}
 
 private:
+	/**
+	 * Throw #StopDecoder if the command was cancelled.
+	 */
+	void CheckCancel() {
+		const std::lock_guard lock{mutex};
+		if (cancel)
+			throw StopDecoder();
+	}
+
 	void DecodeStream(InputStream &is, const DecoderPlugin &plugin);
 	bool DecodeStream(InputStream &is, std::string_view suffix,
 			  const DecoderPlugin &plugin);
@@ -198,11 +207,7 @@ GetChromaprintCommand::DecodeFile(std::string_view suffix, InputStream &is,
 	if (!plugin.SupportsSuffix(suffix))
 		return false;
 
-	{
-		const std::lock_guard protect{mutex};
-		if (cancel)
-			throw StopDecoder();
-	}
+	CheckCancel();
 
 	ChromaprintDecoderClient::Reset();
 
