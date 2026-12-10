@@ -50,7 +50,8 @@ aiff_seek_id3(InputStream &is, std::unique_lock<Mutex> &lock)
 			   underflow when casting to off_t */
 			throw std::runtime_error("AIFF chunk is too large");
 
-		if (memcmp(chunk.id, "ID3 ", 4) == 0)
+		if (memcmp(chunk.id, "ID3 ", 4) == 0 ||
+		    memcmp(chunk.id, "id3 ", 4) == 0)
 			/* found it! */
 			return size;
 
