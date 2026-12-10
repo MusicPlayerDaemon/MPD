@@ -195,26 +195,34 @@ CueParser::Feed(std::string_view src) noexcept
 		else if (state == TRACK)
 			cue_add_tag(song_tag, TAG_TITLE, src);
 	} else if (command == "FILE"sv) {
-		Commit();
-
 		const auto new_filename = cue_next_value(src);
-		if (new_filename.data() == nullptr)
+		const auto type = new_filename.data() != nullptr
+			? cue_next_token(src)
+			: std::string_view{};
+		if (type.data() == nullptr) {
+			Commit();
 			return;
-
-		const auto type = cue_next_token(src);
-		if (type.data() == nullptr)
-			return;
+		}
 
 		if (type != "WAVE"sv &&
 		    type != "FLAC"sv && /* non-standard */
 		    type != "MP3"sv &&
 		    type != "AIFF"sv) {
+			Commit();
 			state = IGNORE_FILE;
 			return;
 		}
 
-		state = WAVE;
 		filename = new_filename;
+
+		if (state == TRACK)
+			/* the current track may continue in this file
+			   (e.g. EAC puts the pregap's "INDEX 00" at the
+			   end of the previous file and "INDEX 01" in the
+			   next one); the next "TRACK" commits it */
+			return;
+
+		state = WAVE;
 	} else if (state == IGNORE_FILE) {
 		return;
 	} else if (command == "TRACK"sv) {
@@ -271,8 +279,13 @@ CueParser::Feed(std::string_view src) noexcept
 		    previous->GetStartTime().ToMS() < (unsigned)position_ms)
 			previous->SetEndTime(SongTime::FromMS(position_ms));
 
-		if (current != nullptr)
+		if (current != nullptr) {
+			/* the track continues in another FILE */
+			if (current->GetURI() != filename)
+				current->SetURI(filename);
+
 			current->SetStartTime(SongTime::FromMS(position_ms));
+		}
 
 		if (nr != "00"sv || previous == nullptr)
 			ignore_index = true;
