@@ -114,6 +114,41 @@ song_end
 
 )"sv;
 
+/* positions which overflow are ignored (instead of wrapping around
+   to bogus values: 4294967296 to 0, and 71583 minutes to 12.704
+   seconds) */
+static constexpr auto cue4 = R"(FILE "a.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 01 4294967296:00:05
+  TRACK 03 AUDIO
+    INDEX 01 71583:00:00
+  TRACK 04 AUDIO
+    INDEX 01 1000:00:00
+)"sv;
+
+static constexpr auto expect4 = R"(
+song_begin: a.flac
+Track: 01
+song_end
+
+song_begin: a.flac
+Track: 02
+song_end
+
+song_begin: a.flac
+Range: 0-60000000
+Track: 03
+song_end
+
+song_begin: a.flac
+Range: 60000000-
+Track: 04
+song_end
+
+)"sv;
+
 TEST(PlaylistPlugins, Cue)
 {
 	const ConfigData config;
@@ -137,5 +172,11 @@ TEST(PlaylistPlugins, Cue)
 		const auto p = ParsePlaylist(uri, cue3);
 		ASSERT_TRUE(p);
 		EXPECT_EQ(ToString(*p), expect3);
+	}
+
+	{
+		const auto p = ParsePlaylist(uri, cue4);
+		ASSERT_TRUE(p);
+		EXPECT_EQ(ToString(*p), expect4);
 	}
 }
