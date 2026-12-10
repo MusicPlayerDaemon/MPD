@@ -352,7 +352,10 @@ read_db_art(Client &client, Response &r, std::string_view uri, const uint64_t of
 				    PathTraitsUTF8::GetParent(uri),
 				    PathTraitsUTF8::GetParent(uri2.c_str()));
 
-	return read_stream_art(r, resolved_directory, relative_directory, offset);
+	/* no "./" prefix for songs in the music directory */
+	return read_stream_art(r, resolved_directory,
+			       relative_directory == "."sv ? ""sv : relative_directory,
+			       offset);
 }
 #endif
 
