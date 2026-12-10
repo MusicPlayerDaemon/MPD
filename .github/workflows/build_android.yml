@@ -114,16 +114,31 @@ jobs:
       - name: Install Native
         run: meson install -C output
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: "Restore Gradle cache"
+        id: cache-gradle
+        uses: actions/cache/restore@v6
         with:
-          cache-provider: basic
+          key: gradle-${{hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties')}}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
 
       - name: Build Java
         run: |
           cd ./android
           export JAVA_HOME=$JAVA_HOME_17_X64
           ./gradlew assembleDebug
+
+      # save only after a successful build, because a failed build
+      # may have left an incomplete cache
+      - name: "Save Gradle cache"
+        if: steps.cache-gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          key: ${{steps.cache-gradle.outputs.cache-primary-key}}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
 
       - name: Upload APK
         uses: actions/upload-artifact@v7

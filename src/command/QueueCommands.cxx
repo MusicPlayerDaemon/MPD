@@ -23,6 +23,7 @@
 #include "BulkEdit.hxx"
 #include "util/Exception.hxx"
 #include "util/StringAPI.hxx"
+#include "util/CharUtil.hxx"
 #include "util/CNumberParser.hxx"
 
 #include <fmt/format.h>
@@ -152,10 +153,20 @@ handle_addid(Client &client, Request args, Response &r)
 static bool
 parse_time_range(const char *p, SongTime &start_r, SongTime &end_r)
 {
+	/* this rejects "inf", "nan" and negative values */
+	constexpr auto IsTimeStart = [](char ch){
+		return IsDigitASCII(ch) || ch == '.';
+	};
+
+	constexpr float max = std::numeric_limits<SongTime::rep>::max() / 1000;
+
 	char *endptr;
 
+	if (*p != ':' && !IsTimeStart(*p))
+		return false;
+
 	const float start = ParseFloat(p, &endptr);
-	if (*endptr != ':' || start < 0)
+	if (*endptr != ':' || start > max)
 		return false;
 
 	start_r = endptr > p
@@ -164,8 +175,11 @@ parse_time_range(const char *p, SongTime &start_r, SongTime &end_r)
 
 	p = endptr + 1;
 
+	if (*p != 0 && !IsTimeStart(*p))
+		return false;
+
 	const float end = ParseFloat(p, &endptr);
-	if (*endptr != 0 || end < 0)
+	if (*endptr != 0 || end > max)
 		return false;
 
 	end_r = endptr > p

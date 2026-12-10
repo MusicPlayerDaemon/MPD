@@ -4,6 +4,7 @@
 #include "TagSticker.hxx"
 #include "Database.hxx"
 #include "AllowedTags.hxx"
+#include "db/DatabaseError.hxx"
 #include "db/Interface.hxx"
 #include "db/Selection.hxx"
 #include "tag/Mask.hxx"
@@ -69,7 +70,7 @@ TagExists(const Database &database, TagType tag_type, const char *tag_value)
 }
 
 bool
-FilterMatches(const Database &database, const SongFilter &filter) noexcept
+FilterMatches(const Database &database, const SongFilter &filter)
 {
 	if (filter.IsEmpty())
 		return false;
@@ -86,6 +87,10 @@ FilterMatches(const Database &database, const SongFilter &filter) noexcept
 		});
 	} catch (MatchFoundException) {
 		return true;
+	} catch (const DatabaseError &e) {
+		/* the "base" directory does not exist */
+		if (e.GetCode() != DatabaseErrorCode::NOT_FOUND)
+			throw;
 	}
 
 	return false;

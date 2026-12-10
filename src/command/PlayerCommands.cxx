@@ -351,7 +351,10 @@ handle_mixrampdb(Client &client, Request args, [[maybe_unused]] Response &r)
 CommandResult
 handle_mixrampdelay(Client &client, Request args, [[maybe_unused]] Response &r)
 {
-	FloatDuration delay_secs{args.ParseFloat(0)};
+	/* "nan" is documented to disable MixRamp */
+	const FloatDuration delay_secs{StringIsEqualIgnoreCase(args.front(), "nan")
+		? -1.f
+		: args.ParseFloat(0)};
 	client.GetPlayerControl().SetMixRampDelay(delay_secs);
 	return CommandResult::OK;
 }

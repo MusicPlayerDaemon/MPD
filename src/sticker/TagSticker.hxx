@@ -76,4 +76,4 @@ TagExists(const Database &database, TagType tag_type, const char *tag_value);
  * @return true if the selection returned at least one match or false otherwise
  */
 bool
-FilterMatches(const Database &database, const SongFilter &filter) noexcept;
+FilterMatches(const Database &database, const SongFilter &filter);

@@ -20,7 +20,26 @@ ver 0.26 (not yet released)
 * split permission "output" from "admin"
 * require FFmpeg 7.1
 
-ver 0.25.2 (not yet released)
+ver 0.25.2 (2026/12/10)
+* protocol
+  - reject out-of-range time arguments (e.g. "seek")
+  - use the error code of nested errors
+  - "albumart": no "./" prefix in "file" for songs in the music directory
+  - "getfingerprint": rewind the file for each decoder plugin
+  - "getfingerprint": try the next decoder plugin if a stream is rejected
+  - "getfingerprint": fix incomplete fingerprint of Opus files
+  - "mixrampdelay": accept "nan" again to disable MixRamp
+  - "move": fix the current song after moving a range forward
+  - "playlistfind", "playlistsearch": clip the window instead of failing
+  - "rangeid": fix the current/queued song check in random mode
+  - "rangeid": reject "inf", "nan" and out-of-range values
+  - "sticker": fix crash with a filter whose "base" does not exist
+  - "sticker": fix deletion of valid stickers by the cleanup after an update
+  - "tagtypes reset": don't clear the tag types if the arguments are invalid
+  - "unmount": reject invalid mount points (e.g. trailing slash)
+* queue
+  - fix the current song after restoring a stopped state in random mode
+  - fix the next song with "single", "repeat" and "consume"
 * database
   - upnp: fix names of devices with embedded devices
   - upnp: don't apply tags of a rejected object to the next one
@@ -67,6 +86,11 @@ ver 0.25.2 (not yet released)
 * filter
   - fix data loss in filter chains
   - ffmpeg: fix failure with 3 to 6 channels
+* tags
+  - ignore malformed ReplayGain values instead of using 0 dB
+  - aiff: accept the ID3 chunk id in lower case
+  - ape: read APE tags which are followed by an ID3v1 tag
+  - id3: ignore comments with a description (e.g. iTunes "iTunNORM")
 * playlist
   - asx: don't apply tags of a rejected entry to the next one
   - asx: use the first "ref" of an entry, not the last fallback

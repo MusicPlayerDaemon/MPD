@@ -39,6 +39,8 @@ class GetChromaprintCommand final
 
 	bool cancel = false;
 
+	std::string fingerprint;
+
 public:
 	GetChromaprintCommand(Client &_client, std::string &&_uri,
 			      AllocatedPath &&_path,
@@ -54,7 +56,7 @@ protected:
 
 	void SendResponse(Response &r) noexcept override {
 		r.Fmt("chromaprint: {}\n",
-		      GetFingerprint());
+		      fingerprint);
 	}
 
 	void CancelThread() noexcept override {
@@ -64,6 +66,15 @@ protected:
 	}
 
 private:
+	/**
+	 * Throw #StopDecoder if the command was cancelled.
+	 */
+	void CheckCancel() {
+		const std::lock_guard lock{mutex};
+		if (cancel)
+			throw StopDecoder();
+	}
+
 	void DecodeStream(InputStream &is, const DecoderPlugin &plugin);
 	bool DecodeStream(InputStream &is, std::string_view suffix,
 			  const DecoderPlugin &plugin);
@@ -96,8 +107,7 @@ GetChromaprintCommand::DecodeStream(InputStream &input_stream,
 	assert(plugin.stream_decode != nullptr);
 	assert(input_stream.IsReady());
 
-	if (cancel)
-		throw StopDecoder();
+	CheckCancel();
 
 	/* rewind the stream, so each plugin gets a fresh start */
 	try {
@@ -151,7 +161,7 @@ GetChromaprintCommand::DecodeStream(InputStream &is,
 	ChromaprintDecoderClient::Reset();
 
 	DecodeStream(is, plugin);
-	return true;
+	return IsReady();
 }
 
 inline void
@@ -198,11 +208,7 @@ GetChromaprintCommand::DecodeFile(std::string_view suffix, InputStream &is,
 	if (!plugin.SupportsSuffix(suffix))
 		return false;
 
-	{
-		const std::lock_guard protect{mutex};
-		if (cancel)
-			throw StopDecoder();
-	}
+	CheckCancel();
 
 	ChromaprintDecoderClient::Reset();
 
@@ -210,7 +216,7 @@ GetChromaprintCommand::DecodeFile(std::string_view suffix, InputStream &is,
 		plugin.FileDecode(*this, path);
 		return IsReady();
 	} else if (plugin.stream_decode != nullptr) {
-		plugin.StreamDecode(*this, is);
+		DecodeStream(is, plugin);
 		return IsReady();
 	} else
 		return false;
@@ -251,21 +257,25 @@ GetChromaprintCommand::DecodeFile()
 
 void
 GetChromaprintCommand::Run()
-try {
-	if (!path.IsNull())
-		DecodeFile();
-	else
-		DecodeStream(*OpenUri(uri));
+{
+	try {
+		if (!path.IsNull())
+			DecodeFile();
+		else
+			DecodeStream(*OpenUri(uri));
+	} catch (StopDecoder) {
+		/* thrown by CheckCancel() or by a decoder plugin at
+		   the end of the song (e.g. Opus) */
+	}
 
 	ChromaprintDecoderClient::Finish();
-} catch (StopDecoder) {
+	fingerprint = GetFingerprint();
 }
 
 InputStreamPtr
 GetChromaprintCommand::OpenUri(std::string_view uri2)
 {
-	if (cancel)
-		throw StopDecoder();
+	CheckCancel();
 
 	auto is = InputStream::Open(uri2, mutex);
 	is->SetHandler(this);

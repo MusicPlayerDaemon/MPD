@@ -190,7 +190,7 @@ playlist_state_restore(const StateFileConfig &config,
 			pc.LockUpdateAudio();
 
 		if (state == PlayerState::STOP /* && config_option */)
-			playlist.current = current;
+			playlist.current = playlist.queue.PositionToOrder(current);
 		else if (seek_time.count() == 0) {
 			try {
 				playlist.PlayPosition(pc, current);

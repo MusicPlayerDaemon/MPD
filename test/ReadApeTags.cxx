@@ -7,7 +7,7 @@
 #include "fs/Path.hxx"
 #include "fs/NarrowPath.hxx"
 #include "input/InputStream.hxx"
-#include "input/LocalOpen.hxx"
+#include "input/plugins/FileInputPlugin.hxx"
 #include "util/PrintException.hxx"
 
 #include <stdlib.h>
@@ -47,7 +47,7 @@ try {
 
 	Mutex mutex;
 
-	auto is = OpenLocalInputStream(path, mutex);
+	auto is = OpenFileInputStream(path, mutex);
 
 	if (!tag_ape_scan(*is, MyApeTagCallback)) {
 		fprintf(stderr, "error\n");

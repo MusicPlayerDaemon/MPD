@@ -158,6 +158,16 @@ tag_id3_import_comment_frame(const struct id3_frame *frame, TagType type,
 	if (frame->nfields != 4)
 		return;
 
+	/* only the comment without a description is the "real"
+	   comment; others are used by applications to store data,
+	   e.g. iTunes ("iTunNORM", "iTunSMPB") */
+	if (const id3_field *description = id3_frame_field(frame, 2);
+	    description == nullptr)
+		return;
+	else if (const id3_ucs4_t *ucs4 = id3_field_getstring(description);
+		 ucs4 != nullptr && *ucs4 != 0)
+		return;
+
 	/* for now I only read the 4th field, with the fullstring */
 	const id3_field *field = id3_frame_field(frame, 3);
 	if (field == nullptr)
