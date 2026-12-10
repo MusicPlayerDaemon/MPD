@@ -1,5 +1,6 @@
 ver 0.25.2 (not yet released)
 * protocol
+  - "mixrampdelay": accept "nan" again to disable MixRamp
   - "move": fix the current song after moving a range forward
   - "rangeid": fix the current/queued song check in random mode
   - "sticker": fix crash with a filter whose "base" does not exist
