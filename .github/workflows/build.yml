@@ -55,7 +55,7 @@ jobs:
             os: ubuntu-24.04
             cc: clang-19
             cxx: clang++-19
-            packages: clang-19
+            packages: clang-19 libomp-19-dev
             meson_options: --force-fallback-for=fmt,gtest
 
     runs-on: ${{ matrix.os }}
