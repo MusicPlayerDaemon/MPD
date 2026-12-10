@@ -93,7 +93,7 @@ jobs:
             libavcodec-dev libavformat-dev \
             libmp3lame-dev libtwolame-dev libshine-dev \
             libsamplerate0-dev libsoxr-dev \
-            libbz2-dev libcdio-paranoia-dev libiso9660-dev libmms-dev \
+            libbz2-dev libcdio-paranoia-dev libiso9660-dev \
             libzzip-dev \
             libexpat-dev \
             libasound2-dev libao-dev libjack-jackd2-dev libopenal-dev \
