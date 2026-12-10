@@ -5,6 +5,7 @@ ver 0.25.2 (not yet released)
   - "albumart": no "./" prefix in "file" for songs in the music directory
   - "mixrampdelay": accept "nan" again to disable MixRamp
   - "move": fix the current song after moving a range forward
+  - "playlistfind", "playlistsearch": clip the window instead of failing
   - "rangeid": fix the current/queued song check in random mode
   - "rangeid": reject "inf", "nan" and out-of-range values
   - "sticker": fix crash with a filter whose "base" does not exist

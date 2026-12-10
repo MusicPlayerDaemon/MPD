@@ -10,7 +10,6 @@
 #include "song/LightSong.hxx"
 #include "tag/Sort.hxx"
 #include "client/Response.hxx"
-#include "PlaylistError.hxx"
 
 #include <fmt/format.h>
 
@@ -109,8 +108,7 @@ PrintSortedQueue(Response &r, const Queue &queue,
 	auto v = CollectQueue(queue, selection);
 
 	auto window = selection.window;
-	if (!window.CheckClip(v.size()))
-		throw PlaylistError::BadRange();
+	window.ClipRelaxed(v.size());
 
 	/* sort them */
 	const auto sort = selection.sort;
@@ -173,11 +171,9 @@ PrintQueue(Response &r, const Queue &queue,
 	}
 
 	auto window = selection.window;
+	window.ClipRelaxed(queue.GetLength());
 
-	if (!window.CheckClip(queue.GetLength()))
-		throw PlaylistError::BadRange();
-
-	if (selection.window.IsEmpty())
+	if (window.IsEmpty())
 		return;
 
 	unsigned skip = window.start;
