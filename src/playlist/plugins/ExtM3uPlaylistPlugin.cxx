@@ -70,6 +70,15 @@ extm3u_parse_tag(const char *line)
 
 	/* the duration may be fractional (e.g. in HLS playlists) */
 	duration = ParseDouble(line, &endptr);
+
+	/* skip attributes (e.g. 'tvg-logo="..."') up to the comma
+	   which separates the title; quoted values may contain
+	   commas */
+	bool quoted = false;
+	for (; *endptr != 0 && (quoted || *endptr != ','); ++endptr)
+		if (*endptr == '"')
+			quoted = !quoted;
+
 	if (endptr[0] != ',')
 		/* malformed line */
 		return {};

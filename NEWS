@@ -44,6 +44,7 @@ ver 0.25.2 (not yet released)
 * playlist
   - extm3u: don't set the duration to 0 if it is unknown ("#EXTINF:-1")
   - extm3u: support fractional durations
+  - extm3u: support attributes in "#EXTINF" (e.g. 'tvg-logo="..."')
 
 ver 0.25.1 (2026/12/03)
 * protocol
