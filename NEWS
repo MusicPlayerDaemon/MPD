@@ -7,6 +7,8 @@ ver 0.25.2 (not yet released)
   - "rangeid": reject "inf", "nan" and out-of-range values
   - "sticker": fix crash with a filter whose "base" does not exist
   - "sticker": fix deletion of valid stickers by the cleanup after an update
+* queue
+  - fix the current song after restoring a stopped state in random mode
 * database
   - upnp: fix names of devices with embedded devices
   - upnp: don't apply tags of a rejected object to the next one
