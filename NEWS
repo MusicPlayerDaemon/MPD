@@ -22,6 +22,7 @@ ver 0.25.2 (not yet released)
   - faad: support ID3v2.4 tags with footer
   - ffmpeg: fix build failure with FFmpeg older than 5.1
   - ffmpeg: flush the decoder at the end of the file (fixes truncated WMA files)
+  - ffmpeg: skip frames whose sample rate differs from the announced one
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
