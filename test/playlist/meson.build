@@ -1,10 +1,15 @@
 test_playlist_plugins_sources = [
   'PlaylistUtil.cxx',
   'TestPlsPlaylistPlugin.cxx',
+  'TestExtM3uPlaylistPlugin.cxx',
 ]
 
 if expat_dep.found()
-  test_playlist_plugins_sources += 'TestXspfPlaylistPlugin.cxx'
+  test_playlist_plugins_sources += [
+    'TestXspfPlaylistPlugin.cxx',
+    'TestAsxPlaylistPlugin.cxx',
+    'TestRssPlaylistPlugin.cxx',
+  ]
 endif
 
 test(

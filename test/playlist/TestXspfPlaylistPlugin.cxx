@@ -53,3 +53,42 @@ TEST(PlaylistPlugins, Xspf)
 	ASSERT_TRUE(p);
 	EXPECT_EQ(ToString(*p), expect1);
 }
+
+static constexpr auto xspf2 = R"(<?xml version="1.0" encoding="UTF-8"?>
+<playlist version="1" xmlns="http://xspf.org/ns/0/">
+  <trackList>
+    <track>
+      <location>bad
+uri</location>
+      <title>Rejected</title>
+    </track>
+    <track>
+      <location>http://example.com/a.flac</location>
+    </track>
+  </trackList>
+  <extension application="http://example.com/">
+    <track>
+      <location>http://example.com/not-a-track.flac</location>
+    </track>
+  </extension>
+</playlist>
+)"sv;
+
+static constexpr auto expect2 = R"(
+song_begin: http://example.com/a.flac
+song_end
+
+)"sv;
+
+TEST(PlaylistPlugins, XspfRejected)
+{
+	/* the tags of a rejected track must not be applied to the
+	   next one, and "track" elements outside of "trackList" are
+	   ignored */
+	const ConfigData config;
+	ScopePlaylistPluginsInit playlist_plugins_init{config};
+
+	const auto p = ParsePlaylist("dummy.xspf", xspf2);
+	ASSERT_TRUE(p);
+	EXPECT_EQ(ToString(*p), expect2);
+}
