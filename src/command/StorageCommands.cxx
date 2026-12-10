@@ -227,7 +227,7 @@ handle_unmount(Client &client, Request args, Response &r)
 
 	const char *const local_uri = args.front();
 
-	if (*local_uri == 0) {
+	if (!PathTraitsUTF8::IsValidFilename(local_uri)) {
 		r.Error(ACK_ERROR_ARG, "Bad mount point");
 		return CommandResult::ERROR;
 	}

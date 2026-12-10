@@ -9,6 +9,7 @@ ver 0.25.2 (not yet released)
   - "sticker": fix crash with a filter whose "base" does not exist
   - "sticker": fix deletion of valid stickers by the cleanup after an update
   - "tagtypes reset": don't clear the tag types if the arguments are invalid
+  - "unmount": reject invalid mount points (e.g. trailing slash)
 * queue
   - fix the current song after restoring a stopped state in random mode
   - fix the next song with "single", "repeat" and "consume"
