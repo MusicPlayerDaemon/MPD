@@ -18,6 +18,21 @@
 
 #include <FLAC/metadata.h>
 
+/**
+ * Determine the start of a track: its INDEX 01; INDEX 00 (the
+ * pregap) belongs to the previous track, like in the CUE parser.
+ */
+[[gnu::pure]]
+static FLAC__uint64
+GetTrackStart(const FLAC__StreamMetadata_CueSheet_Track &track) noexcept
+{
+	for (unsigned i = 0; i < track.num_indices; ++i)
+		if (track.indices[i].number == 1)
+			return track.offset + track.indices[i].offset;
+
+	return track.offset;
+}
+
 static auto
 ToSongEnumerator(const char *uri,
 		 const FLAC__StreamMetadata_CueSheet &c,
@@ -33,8 +48,8 @@ ToSongEnumerator(const char *uri,
 		if (track.type != 0)
 			continue;
 
-		const FLAC__uint64 start = track.offset;
-		const FLAC__uint64 end = c.tracks[i + 1].offset;
+		const FLAC__uint64 start = GetTrackStart(track);
+		const FLAC__uint64 end = GetTrackStart(c.tracks[i + 1]);
 
 		tail = songs.emplace_after(tail, uri);
 		auto &song = *tail;
