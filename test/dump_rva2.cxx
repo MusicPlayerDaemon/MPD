@@ -9,7 +9,7 @@
 #include "fs/Path.hxx"
 #include "fs/NarrowPath.hxx"
 #include "input/InputStream.hxx"
-#include "input/LocalOpen.hxx"
+#include "input/plugins/FileInputPlugin.hxx"
 #include "util/PrintException.hxx"
 
 #include <id3tag.h>
@@ -52,7 +52,7 @@ try {
 
 	Mutex mutex;
 
-	auto is = OpenLocalInputStream(path, mutex);
+	auto is = OpenFileInputStream(path, mutex);
 
 	const auto tag = tag_id3_load(*is);
 	if (tag == nullptr) {
