@@ -105,8 +105,7 @@ GetChromaprintCommand::DecodeStream(InputStream &input_stream,
 	assert(plugin.stream_decode != nullptr);
 	assert(input_stream.IsReady());
 
-	if (cancel)
-		throw StopDecoder();
+	CheckCancel();
 
 	/* rewind the stream, so each plugin gets a fresh start */
 	try {
@@ -269,8 +268,7 @@ try {
 InputStreamPtr
 GetChromaprintCommand::OpenUri(std::string_view uri2)
 {
-	if (cancel)
-		throw StopDecoder();
+	CheckCancel();
 
 	auto is = InputStream::Open(uri2, mutex);
 	is->SetHandler(this);
