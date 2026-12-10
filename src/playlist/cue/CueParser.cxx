@@ -4,10 +4,12 @@
 #include "CueParser.hxx"
 #include "tag/ParseName.hxx"
 #include "util/CharUtil.hxx"
+#include "util/IntOverflow.hxx"
 #include "util/StringSplit.hxx"
 #include "util/StringStrip.hxx"
 
 #include <algorithm>
+#include <limits>
 #include <cassert>
 
 using std::string_view_literals::operator""sv;
@@ -112,7 +114,12 @@ cue_next_unsigned(std::string_view &src) noexcept
 		char ch = src.front();
 		src.remove_prefix(1);
 
-		value = value * 10u + unsigned(ch - '0');
+		if (MultiplyOverflow(value, 10u, value) ||
+		    AddOverflow(value, unsigned(ch - '0'), value)) {
+			/* too large */
+			src = {};
+			return 0;
+		}
 	} while (IsDigit(src));
 
 	return value;
@@ -131,11 +138,21 @@ cue_parse_position(std::string_view src) noexcept
 		return -1;
 
 	src.remove_prefix(1);
-	unsigned long frames = cue_next_unsigned(src);
+	unsigned frames = cue_next_unsigned(src);
 	if (src.data() == nullptr || !src.empty())
 		return -1;
 
-	return minutes * 60000 + seconds * 1000 + frames * 1000 / 75;
+	unsigned minutes_ms, seconds_ms, frames_ms, ms;
+	if (MultiplyOverflow(minutes, 60000u, minutes_ms) ||
+	    MultiplyOverflow(seconds, 1000u, seconds_ms) ||
+	    MultiplyOverflow(frames, 1000u, frames_ms) ||
+	    AddOverflow(minutes_ms, seconds_ms, ms) ||
+	    AddOverflow(ms, frames_ms / 75, ms) ||
+	    ms > unsigned(std::numeric_limits<int>::max()))
+		/* doesn't fit into the return value */
+		return -1;
+
+	return ms;
 }
 
 void

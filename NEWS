@@ -46,6 +46,7 @@ ver 0.25.2 (not yet released)
   - asx: use the first "ref" of an entry, not the last fallback
   - cue: don't truncate songs at an INDEX in a different FILE
   - cue: support tracks which begin in one FILE and continue in the next one (EAC)
+  - cue: fix integer overflow with huge INDEX positions
   - extm3u: don't set the duration to 0 if it is unknown ("#EXTINF:-1")
   - extm3u: support fractional durations
   - extm3u: support attributes in "#EXTINF" (e.g. 'tvg-logo="..."')
