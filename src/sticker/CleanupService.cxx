@@ -75,8 +75,8 @@ StickerCleanupService::Task() noexcept
 				++batch_size;
 
 				if (batch_size == DeleteBatchSize) {
-					deleted_count += sticker_db.BatchDeleteNoIdle(stickers);
-					stickers.clear();
+					deleted_count += sticker_db.BatchDeleteNoIdle(batch);
+					batch.clear();
 					batch_size = 0;
 				}
 			}
