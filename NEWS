@@ -5,6 +5,8 @@ ver 0.26 (not yet released)
   - fluidsynth: require at least version 2
   - mikmod: support archives and remote files
   - vorbis: report the bit rate
+* playlist
+  - cue: map "SONGWRITER" to "Composer"
 * configuration
   - allow unit suffixes in durations
   - allow specifying passwords as Argon2id hash

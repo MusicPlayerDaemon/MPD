@@ -189,6 +189,16 @@ CueParser::Feed(std::string_view src) noexcept
 		TagBuilder *tag = GetCurrentTag();
 		if (tag != nullptr)
 			cue_add_tag(*tag, type, src);
+	} else if (command == "SONGWRITER"sv) {
+		TagBuilder *tag = GetCurrentTag();
+		if (tag != nullptr) {
+			if (state == TRACK)
+				/* replace the composer inherited from
+				   the header */
+				song_tag.RemoveType(TAG_COMPOSER);
+
+			cue_add_tag(*tag, TAG_COMPOSER, src);
+		}
 	} else if (command == "TITLE"sv) {
 		if (state == HEADER)
 			cue_add_tag(header_tag, TAG_ALBUM, src);
