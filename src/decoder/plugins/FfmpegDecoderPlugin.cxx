@@ -241,7 +241,13 @@ FfmpegSendFrame(DecoderClient &client, InputStream *is,
 		size_t &skip_bytes,
 		FfmpegBuffer &buffer)
 {
-	if (std::size_t(frame.ch_layout.nb_channels) *
+#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
+	const unsigned channels = frame.ch_layout.nb_channels;
+#else
+	const unsigned channels = frame.channels;
+#endif
+
+	if (std::size_t(channels) *
 	    av_get_bytes_per_sample(AVSampleFormat(frame.format)) != pcm_frame_size)
 		/* the decoder has changed the channel layout or
 		   sample format, but we can't change the format
