@@ -42,6 +42,12 @@ struct RssParser {
 
 	TagBuilder tag_builder;
 
+	/**
+	 * The text of the current tag element; expat may deliver it
+	 * in several chunks.
+	 */
+	std::string value;
+
 	RssParser() = default;
 };
 
@@ -57,6 +63,9 @@ rss_start_element(void *user_data, const XML_Char *element_name,
 			parser->state = RssParser::ITEM;
 			parser->location.clear();
 			parser->tag_type = TAG_NUM_OF_ITEM_TYPES;
+
+			/* discard the tags of a rejected item */
+			parser->tag_builder.Clear();
 		}
 
 		break;
@@ -72,6 +81,7 @@ rss_start_element(void *user_data, const XML_Char *element_name,
 		else if (StringEqualsCaseASCII(element_name, "itunes:author"))
 			parser->tag_type = TAG_ARTIST;
 
+		parser->value.clear();
 		break;
 	}
 }
@@ -92,8 +102,12 @@ rss_end_element(void *user_data, const XML_Char *element_name)
 							    parser->tag_builder.Commit());
 
 			parser->state = RssParser::ROOT;
-		} else
+		} else {
+			if (parser->tag_type != TAG_NUM_OF_ITEM_TYPES)
+				parser->tag_builder.AddItem(parser->tag_type,
+							    parser->value);
 			parser->tag_type = TAG_NUM_OF_ITEM_TYPES;
+		}
 
 		break;
 	}
@@ -110,8 +124,7 @@ rss_char_data(void *user_data, const XML_Char *s, int len)
 
 	case RssParser::ITEM:
 		if (parser->tag_type != TAG_NUM_OF_ITEM_TYPES)
-			parser->tag_builder.AddItem(parser->tag_type,
-						    std::string_view(s, len));
+			parser->value.append(s, len);
 
 		break;
 	}

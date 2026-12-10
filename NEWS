@@ -62,6 +62,21 @@ ver 0.25.2 (not yet released)
   - wave: fix 8 bit samples (which are unsigned in WAVE files)
 * filter
   - fix data loss in filter chains
+* playlist
+  - asx: don't apply tags of a rejected entry to the next one
+  - asx: use the first "ref" of an entry, not the last fallback
+  - cue: don't truncate songs at an INDEX in a different FILE
+  - cue: support tracks which begin in one FILE and continue in the next one (EAC)
+  - cue: fix integer overflow with huge INDEX positions
+  - extm3u: don't set the duration to 0 if it is unknown ("#EXTINF:-1")
+  - extm3u: support fractional durations
+  - extm3u: support attributes in "#EXTINF" (e.g. 'tvg-logo="..."')
+  - flac: don't add an empty song for the lead-out track
+  - flac: start tracks at INDEX 01, not at the pregap (like CUE files)
+  - rss: fix tags split at entity references (e.g. "&amp;")
+  - rss: don't apply tags of an item without enclosure to the next one
+  - xspf: don't apply tags of a rejected track to the next one
+  - xspf: ignore "track" elements outside of "trackList"
 
 ver 0.25.1 (2026/12/03)
 * protocol
