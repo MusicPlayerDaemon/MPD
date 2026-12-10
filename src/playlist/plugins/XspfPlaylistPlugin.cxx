@@ -131,7 +131,7 @@ xspf_end_element(void *user_data, const XML_Char *element_name)
 		break;
 
 	case XspfParser::TRACKLIST:
-		if (strcmp(element_name, "tracklist") == 0)
+		if (strcmp(element_name, "trackList") == 0)
 			parser->state = XspfParser::PLAYLIST;
 
 		break;
