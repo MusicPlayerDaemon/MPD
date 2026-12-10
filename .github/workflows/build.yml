@@ -89,7 +89,7 @@ jobs:
             libadplug-dev libaudiofile-dev libsndfile1-dev libfaad-dev \
             libfluidsynth-dev libgme-dev libmikmod-dev libmodplug-dev \
             libmpcdec-dev libwavpack-dev libwildmidi-dev \
-            libsidplay2-dev libsidutils-dev libresid-builder-dev \
+            libsidplayfp-dev \
             libavcodec-dev libavformat-dev \
             libmp3lame-dev libtwolame-dev libshine-dev \
             libsamplerate0-dev libsoxr-dev \
@@ -118,6 +118,7 @@ jobs:
             -Dtest=true \
             -Dsystemd=enabled \
             -Dpcre=enabled \
+            -Dsidplay=enabled \
             --wrap-mode nofallback \
             ${{ matrix.meson_options }} \
             output/full
