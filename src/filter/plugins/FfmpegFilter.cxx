@@ -3,6 +3,7 @@
 
 #include "FfmpegFilter.hxx"
 #include "lib/ffmpeg/Interleave.hxx"
+#include "lib/ffmpeg/ChannelLayout.hxx"
 #include "lib/ffmpeg/SampleFormat.hxx"
 
 extern "C" {
@@ -30,7 +31,9 @@ FfmpegFilter::FfmpegFilter(const AudioFormat &in_audio_format,
 	 out_audio_frame_size(_out_audio_format.GetFrameSize())
 {
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
-	av_channel_layout_default(&in_ch_layout, in_audio_format.channels);
+	/* must be the same layout as in MakeAudioBufferSource() */
+	av_channel_layout_from_mask(&in_ch_layout,
+				    ToFfmpegChannelLayout(in_audio_format.channels));
 #endif
 }
 

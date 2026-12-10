@@ -241,16 +241,23 @@ PtsToPcmFrame(uint64_t pts, const AVStream &stream,
 static DecoderCommand
 FfmpegSendFrame(DecoderClient &client, InputStream *is,
 		AVCodecContext &codec_context,
-		const AVFrame &frame, size_t pcm_frame_size,
+		const AVFrame &frame, const AudioFormat &audio_format,
 		size_t &skip_bytes,
 		FfmpegBuffer &buffer)
 {
-	if (std::size_t(frame.ch_layout.nb_channels) *
-	    av_get_bytes_per_sample(AVSampleFormat(frame.format)) != pcm_frame_size)
-		/* the decoder has changed the channel layout or
-		   sample format, but we can't change the format
-		   announced to DecoderClient::Ready(); skip this
-		   frame */
+#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
+	const unsigned channels = frame.ch_layout.nb_channels;
+#else
+	const unsigned channels = frame.channels;
+#endif
+
+	if (unsigned(frame.sample_rate) != audio_format.sample_rate ||
+	    std::size_t(channels) *
+	    av_get_bytes_per_sample(AVSampleFormat(frame.format)) != audio_format.GetFrameSize())
+		/* the decoder has changed the sample rate, the
+		   channel layout or the sample format, but we can't
+		   change the format announced to
+		   DecoderClient::Ready(); skip this frame */
 		return DecoderCommand::NONE;
 
 	auto output_buffer = Ffmpeg::InterleaveFrame(frame, buffer);
@@ -272,7 +279,7 @@ FfmpegSendFrame(DecoderClient &client, InputStream *is,
 static DecoderCommand
 FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 		    AVCodecContext &codec_context,
-		    AVFrame &frame, size_t pcm_frame_size,
+		    AVFrame &frame, const AudioFormat &audio_format,
 		    size_t &skip_bytes,
 		    FfmpegBuffer &buffer,
 		    bool &eof)
@@ -284,7 +291,7 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 		switch (err) {
 		case 0:
 			cmd = FfmpegSendFrame(client, is, codec_context,
-					      frame, pcm_frame_size,
+					      frame, audio_format,
 					      skip_bytes, buffer);
 			if (cmd != DecoderCommand::NONE)
 				return cmd;
@@ -322,7 +329,7 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 		   AVCodecContext &codec_context,
 		   const AVStream &stream,
 		   AVFrame &frame,
-		   uint64_t min_frame, size_t pcm_frame_size,
+		   uint64_t min_frame, const AudioFormat &audio_format,
 		   FfmpegBuffer &buffer)
 {
 	size_t skip_bytes = 0;
@@ -333,7 +340,7 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 			auto cur_frame = PtsToPcmFrame(pts, stream,
 						       codec_context);
 			if (cur_frame < min_frame)
-				skip_bytes = pcm_frame_size * (min_frame - cur_frame);
+				skip_bytes = audio_format.GetFrameSize() * (min_frame - cur_frame);
 		} else
 			client.SubmitTimestamp(FfmpegTimeToDouble(pts,
 								  stream.time_base));
@@ -358,7 +365,7 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 	}
 
 	auto cmd = FfmpegReceiveFrames(client, is, codec_context,
-				       frame, pcm_frame_size,
+				       frame, audio_format,
 				       skip_bytes, buffer, eof);
 
 	if (eof)
@@ -656,9 +663,21 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 		}
 
 		AVPacket packet;
-		if (av_read_frame(&format_context, &packet) < 0)
-			/* end of file */
+		if (av_read_frame(&format_context, &packet) < 0) {
+			/* end of file: flush the decoder, which may
+			   still have buffered frames */
+			if (avcodec_send_packet(&*codec_context, nullptr) == 0) {
+				size_t skip_bytes = 0;
+				bool eof = false;
+				FfmpegReceiveFrames(client, input, *codec_context,
+						    *frame,
+						    audio_format,
+						    skip_bytes, interleaved_buffer,
+						    eof);
+			}
+
 			break;
+		}
 
 		AtScopeExit(&packet) {
 			av_packet_unref(&packet);
@@ -672,7 +691,7 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 						 *codec_context,
 						 av_stream,
 						 *frame,
-						 min_frame, audio_format.GetFrameSize(),
+						 min_frame, audio_format,
 						 interleaved_buffer);
 			min_frame = 0;
 		} else

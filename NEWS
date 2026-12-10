@@ -41,6 +41,9 @@ ver 0.25.2 (not yet released)
   - faad: fix duration estimate of remote files with ID3 tag
   - faad: fix sporadic end of playback after seeking
   - faad: support ID3v2.4 tags with footer
+  - ffmpeg: fix build failure with FFmpeg older than 5.1
+  - ffmpeg: flush the decoder at the end of the file (fixes truncated WMA files)
+  - ffmpeg: skip frames whose sample rate differs from the announced one
   - fluidsynth: disable FluidSynth's audio drivers (broke MPD's own outputs)
   - mikmod: reject sample rates above 65535 Hz (which libmikmod truncated)
   - mikmod: refuse to play in two partitions at the same time
@@ -62,6 +65,7 @@ ver 0.25.2 (not yet released)
   - wave: fix 8 bit samples (which are unsigned in WAVE files)
 * filter
   - fix data loss in filter chains
+  - ffmpeg: fix failure with 3 to 6 channels
 * playlist
   - asx: don't apply tags of a rejected entry to the next one
   - asx: use the first "ref" of an entry, not the last fallback
