@@ -69,8 +69,10 @@ public:
 		end_time = _end_time;
 	}
 
-	void Reset() noexcept {
-	}
+	/**
+	 * Prepare for another decoder plugin attempt.
+	 */
+	void Reset() noexcept;
 
 	void Finish();
 

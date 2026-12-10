@@ -14,6 +14,15 @@ ChromaprintDecoderClient::ChromaprintDecoderClient() = default;
 ChromaprintDecoderClient::~ChromaprintDecoderClient() noexcept = default;
 
 void
+ChromaprintDecoderClient::Reset() noexcept
+{
+	ready = false;
+	seeking = false;
+	convert.reset();
+	error = {};
+}
+
+void
 ChromaprintDecoderClient::Finish()
 {
 	if (error)
