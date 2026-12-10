@@ -1,5 +1,6 @@
 ver 0.25.2 (not yet released)
 * protocol
+  - reject out-of-range time arguments (e.g. "seek")
   - "mixrampdelay": accept "nan" again to disable MixRamp
   - "move": fix the current song after moving a range forward
   - "rangeid": fix the current/queued song check in random mode

@@ -13,6 +13,7 @@
 #include "util/StringSplit.hxx"
 
 #include <cerrno>
+#include <limits>
 
 static inline ProtocolError
 MakeArgError(const char *msg, const char *value) noexcept
@@ -180,6 +181,9 @@ ParseCommandArgSongTime(const char *s)
 	if (value < 0)
 		throw MakeArgError("Negative value not allowed", s);
 
+	if (value > std::numeric_limits<SongTime::rep>::max() / 1000)
+		throw MakeArgError("Number too large", s);
+
 	return SongTime::FromS(value);
 }
 
@@ -187,5 +191,10 @@ SignedSongTime
 ParseCommandArgSignedSongTime(const char *s)
 {
 	auto value = ParseCommandArgFloat(s);
+
+	constexpr auto max = std::numeric_limits<SignedSongTime::rep>::max() / 1000;
+	if (value < -max || value > max)
+		throw MakeArgError("Number out of range", s);
+
 	return SignedSongTime::FromS(value);
 }
