@@ -77,7 +77,9 @@ asx_start_element(void *user_data, const XML_Char *element_name,
 		if (StringEqualsCaseASCII(element_name, "ref")) {
 			const char *href =
 				ExpatParser::GetAttributeCase(atts, "href");
-			if (href != nullptr)
+			/* the first "ref" is the primary one; others
+			   are fallbacks */
+			if (href != nullptr && parser->location.empty())
 				parser->location = href;
 		} else {
 			parser->tag_type = tag_table_lookup_i(asx_tag_elements,
