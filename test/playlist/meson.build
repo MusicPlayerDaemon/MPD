@@ -2,6 +2,7 @@ test_playlist_plugins_sources = [
   'PlaylistUtil.cxx',
   'TestPlsPlaylistPlugin.cxx',
   'TestExtM3uPlaylistPlugin.cxx',
+  'TestCuePlaylistPlugin.cxx',
 ]
 
 if expat_dep.found()
