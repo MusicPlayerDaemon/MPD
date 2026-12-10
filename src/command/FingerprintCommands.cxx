@@ -39,6 +39,8 @@ class GetChromaprintCommand final
 
 	bool cancel = false;
 
+	std::string fingerprint;
+
 public:
 	GetChromaprintCommand(Client &_client, std::string &&_uri,
 			      AllocatedPath &&_path,
@@ -54,7 +56,7 @@ protected:
 
 	void SendResponse(Response &r) noexcept override {
 		r.Fmt("chromaprint: {}\n",
-		      GetFingerprint());
+		      fingerprint);
 	}
 
 	void CancelThread() noexcept override {
@@ -267,6 +269,7 @@ GetChromaprintCommand::Run()
 	}
 
 	ChromaprintDecoderClient::Finish();
+	fingerprint = GetFingerprint();
 }
 
 InputStreamPtr
