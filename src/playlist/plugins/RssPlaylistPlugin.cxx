@@ -63,6 +63,9 @@ rss_start_element(void *user_data, const XML_Char *element_name,
 			parser->state = RssParser::ITEM;
 			parser->location.clear();
 			parser->tag_type = TAG_NUM_OF_ITEM_TYPES;
+
+			/* discard the tags of a rejected item */
+			parser->tag_builder.Clear();
 		}
 
 		break;
