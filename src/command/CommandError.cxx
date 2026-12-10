@@ -86,14 +86,16 @@ ToAck(const std::exception_ptr& ep) noexcept
 		return ACK_ERROR_ARG;
 	} catch (const std::out_of_range &e) {
 		return ACK_ERROR_ARG;
-	} catch (...) {
+	} catch (const std::exception &e) {
 		try {
-			std::rethrow_if_nested(ep);
-			return ACK_ERROR_UNKNOWN;
+			std::rethrow_if_nested(e);
 		} catch (...) {
 			return ToAck(std::current_exception());
 		}
+	} catch (...) {
 	}
+
+	return ACK_ERROR_UNKNOWN;
 }
 
 void
