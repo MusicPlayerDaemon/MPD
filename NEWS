@@ -44,6 +44,7 @@ ver 0.25.2 (not yet released)
 * playlist
   - asx: don't apply tags of a rejected entry to the next one
   - asx: use the first "ref" of an entry, not the last fallback
+  - cue: don't truncate songs at an INDEX in a different FILE
   - extm3u: don't set the duration to 0 if it is unknown ("#EXTINF:-1")
   - extm3u: support fractional durations
   - extm3u: support attributes in "#EXTINF" (e.g. 'tvg-logo="..."')
