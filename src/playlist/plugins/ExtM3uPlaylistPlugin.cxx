@@ -7,6 +7,7 @@
 #include "song/DetachedSong.hxx"
 #include "tag/Tag.hxx"
 #include "tag/Builder.hxx"
+#include "util/CharUtil.hxx"
 #include "util/CNumberParser.hxx"
 #include "util/StringStrip.hxx"
 #include "util/StringCompare.hxx"
@@ -68,8 +69,16 @@ extm3u_parse_tag(const char *line)
 	char *endptr;
 	const char *name;
 
-	/* the duration may be fractional (e.g. in HLS playlists) */
-	duration = ParseDouble(line, &endptr);
+	/* the duration may be fractional (e.g. in HLS playlists);
+	   parse only decimal numbers, not "nan" or "inf", because
+	   -ffast-math breaks checks for these */
+	if (const char *p = line + (*line == '-' || *line == '+');
+	    IsDigitASCII(*p) || (*p == '.' && IsDigitASCII(p[1]))) {
+		duration = ParseDouble(line, &endptr);
+	} else {
+		duration = 0;
+		endptr = const_cast<char *>(line);
+	}
 
 	/* skip attributes (e.g. 'tvg-logo="..."') up to the comma
 	   which separates the title; quoted values may contain
@@ -85,8 +94,8 @@ extm3u_parse_tag(const char *line)
 
 	if (!(duration > 0 &&
 	      duration < SignedSongTime::max().count() / 1000.))
-		/* negative means unknown; also catches NaN and
-		   values which would overflow SignedSongTime */
+		/* negative means unknown; also catches values
+		   which would overflow SignedSongTime */
 		duration = 0;
 
 	name = StripLeft(endptr + 1);
