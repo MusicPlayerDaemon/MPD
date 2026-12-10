@@ -29,13 +29,31 @@ try {
 	if (!is.KnownSize() || !is.CheapSeeking())
 		return false;
 
+	/* the end offset of the APE tag */
+	offset_type end = is.GetSize();
+
 	/* determine if file has an apeV2 tag */
 	ApeFooter footer;
-	is.Seek(lock, is.GetSize() - sizeof(footer));
+	is.Seek(lock, end - sizeof(footer));
 	is.ReadFull(lock, ReferenceAsWritableBytes(footer));
 
-	if (memcmp(footer.id, "APETAGEX", sizeof(footer.id)) != 0 ||
-	    FromLE32(footer.version) != 2000)
+	if (memcmp(footer.id, "APETAGEX", sizeof(footer.id)) != 0) {
+		/* an ID3v1 tag (128 bytes) may follow the APE tag */
+		static constexpr offset_type ID3V1_SIZE = 128;
+		char id3v1_id[3];
+		is.Seek(lock, end - ID3V1_SIZE);
+		is.ReadFull(lock, ReferenceAsWritableBytes(id3v1_id));
+		if (memcmp(id3v1_id, "TAG", sizeof(id3v1_id)) != 0)
+			return false;
+
+		end -= ID3V1_SIZE;
+		is.Seek(lock, end - sizeof(footer));
+		is.ReadFull(lock, ReferenceAsWritableBytes(footer));
+		if (memcmp(footer.id, "APETAGEX", sizeof(footer.id)) != 0)
+			return false;
+	}
+
+	if (FromLE32(footer.version) != 2000)
 		return false;
 
 	/* find beginning of ape tag */
@@ -45,7 +63,7 @@ try {
 	    remaining > 1_MiB)
 		return false;
 
-	is.Seek(lock, is.GetSize() - remaining);
+	is.Seek(lock, end - remaining);
 
 	/* read tag into buffer */
 	remaining -= sizeof(footer);

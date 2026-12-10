@@ -45,6 +45,8 @@ ver 0.25.2 (not yet released)
 * filter
   - fix data loss in filter chains
   - ffmpeg: fix failure with 3 to 6 channels
+* tags
+  - ape: read APE tags which are followed by an ID3v1 tag
 * playlist
   - asx: don't apply tags of a rejected entry to the next one
   - asx: use the first "ref" of an entry, not the last fallback
