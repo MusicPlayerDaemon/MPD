@@ -16,7 +16,9 @@
 std::unique_ptr<SongEnumerator>
 ParsePlaylist(const char *uri, std::string_view contents)
 {
-	Mutex mutex;
+	/* static because the returned SongEnumerator keeps using
+	   the InputStream */
+	static Mutex mutex;
 	InputStreamPtr input{new MemoryInputStream{uri, mutex, AsBytes(contents)}};
 	return playlist_list_open_stream(std::move(input), uri);
 }
