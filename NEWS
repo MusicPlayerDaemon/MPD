@@ -1,4 +1,6 @@
 ver 0.25.2 (not yet released)
+* protocol
+  - "move": fix the current song after moving a range forward
 * database
   - upnp: fix names of devices with embedded devices
   - upnp: don't apply tags of a rejected object to the next one

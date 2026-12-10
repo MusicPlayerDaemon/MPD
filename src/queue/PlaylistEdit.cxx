@@ -321,7 +321,7 @@ playlist::MoveRange(PlayerControl &pc, RangeArg range, unsigned to)
 		if (range.Contains(current))
 			current += to - range.start;
 		else if (unsigned(current) >= range.end &&
-			 unsigned(current) <= to)
+			 unsigned(current) < to + range.Count())
 			current -= range.Count();
 		else if (unsigned(current) >= to &&
 			 unsigned(current) < range.start)
