@@ -255,14 +255,18 @@ GetChromaprintCommand::DecodeFile()
 
 void
 GetChromaprintCommand::Run()
-try {
-	if (!path.IsNull())
-		DecodeFile();
-	else
-		DecodeStream(*OpenUri(uri));
+{
+	try {
+		if (!path.IsNull())
+			DecodeFile();
+		else
+			DecodeStream(*OpenUri(uri));
+	} catch (StopDecoder) {
+		/* thrown by CheckCancel() or by a decoder plugin at
+		   the end of the song (e.g. Opus) */
+	}
 
 	ChromaprintDecoderClient::Finish();
-} catch (StopDecoder) {
 }
 
 InputStreamPtr
