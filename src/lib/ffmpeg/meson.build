@@ -1,13 +1,13 @@
-libavformat_dep = dependency('libavformat', version: '>= 58.12', required: get_option('ffmpeg'))
-libavcodec_dep = dependency('libavcodec', version: '>= 58.18', required: get_option('ffmpeg'))
-libavutil_dep = dependency('libavutil', version: '>= 56.14', required: get_option('ffmpeg'))
+libavformat_dep = dependency('libavformat', version: '>= 61.7', required: get_option('ffmpeg'))
+libavcodec_dep = dependency('libavcodec', version: '>= 61.19', required: get_option('ffmpeg'))
+libavutil_dep = dependency('libavutil', version: '>= 59.39', required: get_option('ffmpeg'))
 conf.set('HAVE_LIBAVUTIL', libavutil_dep.found())
 
 enable_ffmpeg = libavformat_dep.found() and libavcodec_dep.found() and libavutil_dep.found()
 conf.set('ENABLE_FFMPEG', enable_ffmpeg)
 
 if enable_ffmpeg
-  libavfilter_dep = dependency('libavfilter', required: false)
+  libavfilter_dep = dependency('libavfilter', version: '>= 10.4', required: false)
 else
   libavfilter_dep = dependency('', required: false)
 endif

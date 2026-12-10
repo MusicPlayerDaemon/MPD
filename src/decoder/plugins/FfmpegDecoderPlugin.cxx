@@ -245,11 +245,7 @@ FfmpegSendFrame(DecoderClient &client, InputStream *is,
 		size_t &skip_bytes,
 		FfmpegBuffer &buffer)
 {
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
 	const unsigned channels = frame.ch_layout.nb_channels;
-#else
-	const unsigned channels = frame.channels;
-#endif
 
 	if (unsigned(frame.sample_rate) != audio_format.sample_rate ||
 	    std::size_t(channels) *
@@ -612,11 +608,7 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 		return;
 	}
 
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
 	const unsigned channels = codec_context->ch_layout.nb_channels;
-#else
-	const unsigned channels = codec_context->channels;
-#endif
 
 	const auto audio_format = CheckAudioFormat(codec_context->sample_rate,
 						   sample_format,
@@ -743,11 +735,7 @@ FfmpegScanStream(AVFormatContext &format_context, TagHandler &handler)
 
 	const auto &codec_params = *stream.codecpar;
 
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
 	const unsigned channels = codec_params.ch_layout.nb_channels;
-#else
-	const unsigned channels = codec_params.channels;
-#endif
 
 	try {
 		handler.OnAudioFormat(CheckAudioFormat(codec_params.sample_rate,

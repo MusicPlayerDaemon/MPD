@@ -5,7 +5,6 @@
 #define __STDC_CONSTANT_MACROS
 
 #include "FfmpegFixture.hxx"
-#include "lib/ffmpeg/ChannelLayout.hxx"
 #include "lib/ffmpeg/Error.hxx"
 #include "util/ScopeExit.hxx"
 
@@ -16,7 +15,6 @@ extern "C" {
 #include <libavutil/dict.h>
 #include <libavutil/mathematics.h>
 #include <libavutil/mem.h>
-#include <libavutil/version.h>
 }
 
 #include <algorithm>
@@ -37,12 +35,7 @@ ApplyMetadata(AVDictionary *&dict,
 void
 SetAudioChannels(AVCodecParameters &par, int channels)
 {
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
 	av_channel_layout_default(&par.ch_layout, channels);
-#else
-	par.channels = channels;
-	par.channel_layout = ToFfmpegChannelLayout(channels);
-#endif
 }
 
 void
