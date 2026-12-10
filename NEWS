@@ -4,6 +4,7 @@ ver 0.25.2 (not yet released)
   - use the error code of nested errors
   - "albumart": no "./" prefix in "file" for songs in the music directory
   - "getfingerprint": rewind the file for each decoder plugin
+  - "getfingerprint": try the next decoder plugin if a stream is rejected
   - "mixrampdelay": accept "nan" again to disable MixRamp
   - "move": fix the current song after moving a range forward
   - "playlistfind", "playlistsearch": clip the window instead of failing

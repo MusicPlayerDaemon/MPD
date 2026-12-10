@@ -151,7 +151,7 @@ GetChromaprintCommand::DecodeStream(InputStream &is,
 	ChromaprintDecoderClient::Reset();
 
 	DecodeStream(is, plugin);
-	return true;
+	return IsReady();
 }
 
 inline void
