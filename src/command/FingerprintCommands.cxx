@@ -210,7 +210,7 @@ GetChromaprintCommand::DecodeFile(std::string_view suffix, InputStream &is,
 		plugin.FileDecode(*this, path);
 		return IsReady();
 	} else if (plugin.stream_decode != nullptr) {
-		plugin.StreamDecode(*this, is);
+		DecodeStream(is, plugin);
 		return IsReady();
 	} else
 		return false;
