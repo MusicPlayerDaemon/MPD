@@ -1,4 +1,4 @@
-ver 0.25.2 (not yet released)
+ver 0.25.2 (2026/12/10)
 * protocol
   - reject out-of-range time arguments (e.g. "seek")
   - use the error code of nested errors
