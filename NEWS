@@ -43,6 +43,7 @@ ver 0.25.2 (not yet released)
   - fix data loss in filter chains
 * playlist
   - extm3u: don't set the duration to 0 if it is unknown ("#EXTINF:-1")
+  - extm3u: support fractional durations
 
 ver 0.25.1 (2026/12/03)
 * protocol
