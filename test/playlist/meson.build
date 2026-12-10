@@ -2,8 +2,11 @@ test_playlist_plugins_sources = [
   'PlaylistUtil.cxx',
   'TestPlsPlaylistPlugin.cxx',
   'TestExtM3uPlaylistPlugin.cxx',
-  'TestCuePlaylistPlugin.cxx',
 ]
+
+if get_option('cue')
+  test_playlist_plugins_sources += 'TestCuePlaylistPlugin.cxx'
+endif
 
 if expat_dep.found()
   test_playlist_plugins_sources += [
