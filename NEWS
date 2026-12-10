@@ -49,6 +49,7 @@ ver 0.25.2 (not yet released)
   - extm3u: support attributes in "#EXTINF" (e.g. 'tvg-logo="..."')
   - rss: fix tags split at entity references (e.g. "&amp;")
   - rss: don't apply tags of an item without enclosure to the next one
+  - xspf: don't apply tags of a rejected track to the next one
 
 ver 0.25.1 (2026/12/03)
 * protocol

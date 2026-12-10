@@ -87,6 +87,9 @@ xspf_start_element(void *user_data, const XML_Char *element_name,
 		if (strcmp(element_name, "track") == 0) {
 			parser->state = XspfParser::TRACK;
 			parser->location.clear();
+
+			/* discard the tags of a rejected track */
+			parser->tag_builder.Clear();
 		}
 
 		break;
