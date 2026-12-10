@@ -604,9 +604,21 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 		}
 
 		AVPacket packet;
-		if (av_read_frame(&format_context, &packet) < 0)
-			/* end of file */
+		if (av_read_frame(&format_context, &packet) < 0) {
+			/* end of file: flush the decoder, which may
+			   still have buffered frames */
+			if (avcodec_send_packet(&*codec_context, nullptr) == 0) {
+				size_t skip_bytes = 0;
+				bool eof = false;
+				FfmpegReceiveFrames(client, input, *codec_context,
+						    *frame,
+						    audio_format.GetFrameSize(),
+						    skip_bytes, interleaved_buffer,
+						    eof);
+			}
+
 			break;
+		}
 
 		AtScopeExit(&packet) {
 			av_packet_unref(&packet);
