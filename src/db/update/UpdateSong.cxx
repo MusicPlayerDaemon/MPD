@@ -14,21 +14,9 @@
 
 #include <unistd.h>
 
-/**
- * Truncate to seconds to match the DB round-trip through time_t.
- * This is the precision stored in the database file.
- */
-static bool
-CompareMtimeCoarse(std::chrono::system_clock::time_point info_mtime,
-		 std::chrono::system_clock::time_point song_mtime) noexcept
-{
-	return std::chrono::system_clock::to_time_t(info_mtime) ==
-	       std::chrono::system_clock::to_time_t(song_mtime);
-}
-
 inline void
 UpdateWalk::UpdateSongFile2(Directory &directory,
-			    std::string_view name, std::string_view suffix,
+			    std::string_view name,
 			    const StorageFileInfo &info) noexcept
 try {
 	Song *song;
@@ -41,13 +29,6 @@ try {
 		FmtError(update_domain,
 			 "no read permissions on {}/{}",
 			 directory.GetPath(), name);
-		return;
-	}
-
-	if (!(song != nullptr &&
-	      CompareMtimeCoarse(info.mtime, song->mtime) &&
-	      !walk_discard) &&
-	    UpdateContainerFile(directory, name, suffix, info)) {
 		return;
 	}
 
@@ -105,6 +86,6 @@ UpdateWalk::UpdateSongFile(Directory &directory,
 	if (!decoder_plugins_supports_suffix(suffix))
 		return false;
 
-	UpdateSongFile2(directory, name, suffix, info);
+	UpdateSongFile2(directory, name, info);
 	return true;
 }
