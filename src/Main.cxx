@@ -15,6 +15,8 @@
 #include "client/Listener.hxx"
 #include "command/AllCommands.hxx"
 #include "Partition.hxx"
+#include "PartitionName.hxx"
+#include "output/Control.hxx"
 #include "tag/Config.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "Log.hxx"
@@ -244,10 +246,25 @@ glue_state_file_init(Instance &instance, const ConfigData &raw_config)
 	if (!config.IsEnabled())
 		return;
 
+	const Path default_path = config.path;
+	for (auto i = std::next(instance.partitions.begin()); i != instance.partitions.end(); ++i)
+		if (default_path.GetBase().ToUTF8() == i->name + "state")
+			throw std::runtime_error("Partition state file collides with default state_file: " + i->name);
+
 	instance.state_file = std::make_unique< StateFile>(std::move(config),
 							   instance.partitions.front(),
 							   instance.event_loop);
 	instance.state_file->Read();
+
+	for (auto i = std::next(instance.partitions.begin()); i != instance.partitions.end(); ++i) {
+		auto partition_config = StateFileConfig(raw_config);
+		const auto filename = AllocatedPath::FromUTF8Throw(i->name + "state");
+		const Path base_path = partition_config.path;
+		partition_config.path = AllocatedPath::Build(base_path.GetDirectoryName(), filename);
+		i->state_file = std::make_unique<StateFile>(std::move(partition_config), *i,
+							  instance.event_loop, false);
+		i->state_file->Read();
+	}
 }
 
 /**
@@ -390,7 +407,25 @@ MainConfigured(const CommandLineOptions &options,
 		if (name == nullptr)
 			throw std::runtime_error("Missing 'name'");
 
+		if (instance.FindPartition(name) != nullptr)
+			throw std::runtime_error(std::string("Duplicate partition: ") + name);
+		const StateFileConfig state_config(raw_config);
+		if (state_config.IsEnabled() && !IsValidPartitionName(name))
+			throw std::runtime_error(std::string("Invalid partition name for state file: ") + name);
+
 		instance.partitions.emplace_back(name, instance.partitions.front());
+		auto &partition = instance.partitions.back();
+		if (const char *output_name = block.GetBlockValue("output")) {
+			auto *output = instance.outputs.FindByName(output_name);
+			if (output == nullptr)
+				throw std::runtime_error(std::string("Unknown output for partition ") + name + ": " + output_name);
+			auto *owner = instance.FindOwningPartition(*output);
+			if (owner != &instance.partitions.front())
+				throw std::runtime_error(std::string("Output assigned to more than one partition: ") + output_name);
+			const bool enabled = output->IsEnabled();
+			owner->outputs.ReleaseOwnership(*output);
+			partition.outputs.AcquireOwnership(*output, enabled, partition.replay_gain_mode);
+		}
 	});
 
 	client_manager_init(raw_config);
@@ -514,6 +549,9 @@ MainConfigured(const CommandLineOptions &options,
 
 	if (instance.state_file)
 		instance.state_file->Write();
+	for (auto &partition : instance.partitions)
+		if (partition.state_file)
+			partition.state_file->Write();
 
 	instance.BeginShutdownUpdate();
 	instance.BeginShutdownPartitions();

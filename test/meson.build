@@ -723,3 +723,10 @@ if alsa_dep.found()
 endif
 
 subdir('fs')
+
+# Python launches MPD directly, so Meson's cross-build exe wrapper is not used.
+if host_machine.system() != 'windows' and not meson.is_cross_build()
+  python3 = import('python').find_installation()
+  test('configured-partition-state', python3,
+       args: [files('test_configured_partition_state.py'), mpd], timeout: 60)
+endif

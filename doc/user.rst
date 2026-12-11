@@ -326,8 +326,14 @@ file:
 
 .. code-block:: none
 
+    audio_output {
+        type "alsa"
+        name "Living room"
+    }
+
     partition {
-        name "foo"
+        name "living_room"
+        output "Living room"
     }
 
 The following options are available in ``partition`` blocks:
@@ -340,7 +346,34 @@ The following options are available in ``partition`` blocks:
      - Description
    * - **name**
      - The name of the partition.
+   * - **output**
+     - Optional name of one configured audio output to assign to this partition
+       during startup. An output may be assigned to only one partition.
 
+Each block requires a unique name other than ``default``. Only the first
+``output`` entry in a block is used; further entries produce warnings. Outputs
+not assigned by a block remain in ``default``; a
+partition without an output starts with none. A missing or duplicate name,
+unknown output, or output assigned to more than one partition prevents startup.
+When ``state_file`` is enabled, names must be nonempty and contain only ASCII
+letters, digits, underscores and hyphens. A partition's state file name must
+not match the default state file's name.
+
+When ``state_file`` is enabled, the default partition uses that file. Each
+configured non-default partition uses a file in the same directory, named by
+appending ``state`` to its name (for example, ``living_roomstate``). These
+files save the partition's queue, player, software volume and output states;
+the default file also saves shared storage state. They are read at startup and
+written on shutdown and after changes, using ``state_file_interval``.
+
+With ``state_file`` enabled, deleting a configured partition writes its state
+file; the partition
+returns on restart if still configured. Removing it from the configuration or
+deleting it does not remove its state file. Runtime-created partitions have no
+state file and are not restored. Runtime output assignments are not restored.
+
+A saved disabled output state disables the matching output. A saved enabled
+state does not override ``enabled "no"`` in the output configuration.
 
 Configuring neighbor plugins
 ----------------------------
@@ -525,7 +558,7 @@ The following table lists the audio_output options valid for all plugins:
      -  Always open the audio output with the specified audio format, regardless of the format of the input file. This is optional for most plugins.
         See :ref:`audio_output_format` for a detailed description of the value.
    * - **enabled yes|no**
-     - Specifies whether this audio output is enabled when :program:`MPD` is started. By default, all audio outputs are enabled. This is just the default setting when there is no state file; with a state file, the previous state is restored.
+     - Specifies whether this audio output is enabled at startup. By default, outputs are enabled. A saved disabled state overrides this setting; a saved enabled state does not override ``enabled "no"``.
    * - **tags yes|no**
      - If set to no, then :program:`MPD` will not send tags to this output. This is only useful for output plugins that can receive tags, for example the httpd output plugin.
    * - **always_on yes|no**
@@ -936,7 +969,7 @@ The State File
 
  The state file is a file where :program:`MPD` saves and restores its state (play queue, playback position etc.) to keep it persistent across restarts and reboots. It is an optional setting.
 
-:program:`MPD` will attempt to load the state file during startup, and will save it when shutting down the daemon. Additionally, the state file is refreshed every two minutes (after each state change).
+:program:`MPD` will attempt to load the state file during startup, and will save it when shutting down the daemon. Additionally, the state file is refreshed after changes at the configured interval (two minutes by default).
 
 .. list-table::
    :widths: 20 80

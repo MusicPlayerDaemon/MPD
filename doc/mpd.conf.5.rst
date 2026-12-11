@@ -146,7 +146,47 @@ File Settings
    This specifies if a state file is used and where it is located. The state of
    mpd will be saved to this file when mpd is terminated by a TERM signal or by
    the :program:`kill` command. When mpd is restarted, it will read the state file and
-   restore the state of mpd (including the playlist).
+   restore the state of mpd (including the playlist). It is also written after
+   changes, using ``state_file_interval`` (two minutes by default).
+
+   This file belongs to the default partition. Configured non-default
+   partitions use files in the same directory, named by appending ``state``
+   to the partition name. Each saves its queue, player, software volume and
+   output states; the default file also saves shared storage state. Files are
+   read at startup and written at shutdown. Deleting a configured partition
+   also writes its file; deleting it or removing its configuration does not
+   remove the file. Runtime-created partitions have no state file and are not
+   restored.
+
+   A saved disabled output state disables the matching output. A saved enabled
+   state does not override ``enabled "no"``.
+
+.. confval:: partition
+   :type: BLOCK
+
+   Configure an additional partition and optionally assign one output:
+
+   .. code-block:: none
+
+      audio_output {
+          type "alsa"
+          name "Living room"
+      }
+
+      partition {
+          name "living_room"
+          output "Living room"
+      }
+
+   Each block requires a unique name other than ``default``. Only the first
+   ``output`` entry in a block is used; further entries produce warnings.
+   Unassigned outputs remain in ``default``; a partition
+   without an output starts with none. Missing or duplicate names, unknown
+   outputs and assigning an output to multiple partitions prevent startup.
+   With ``state_file`` enabled, names must be nonempty and contain only ASCII
+   letters, digits, underscores and hyphens; the derived state file name must
+   not match the default state file's name. Runtime output moves are not
+   restored.
 
 .. confval:: follow_outside_symlinks
    :type: ``yes`` or ``no``

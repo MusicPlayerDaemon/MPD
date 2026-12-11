@@ -5,13 +5,13 @@
 #include "Request.hxx"
 #include "Instance.hxx"
 #include "Partition.hxx"
+#include "PartitionName.hxx"
+#include "StateFile.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "output/Control.hxx"
 #include "output/Filtered.hxx"
 #include "client/Client.hxx"
 #include "client/Response.hxx"
-#include "util/CharUtil.hxx"
-#include "util/StringVerify.hxx"
 
 #include <fmt/format.h>
 
@@ -38,18 +38,6 @@ handle_listpartitions(Client &client, Request, Response &r)
 	}
 
 	return CommandResult::OK;
-}
-
-static constexpr bool
-IsValidPartitionChar(char ch) noexcept
-{
-	return IsAlphaNumericASCII(ch) || ch == '-' || ch == '_';
-}
-
-static constexpr bool
-IsValidPartitionName(const char *name) noexcept
-{
-	return CheckCharsNonEmpty(name, IsValidPartitionChar);
 }
 
 [[gnu::pure]]
@@ -124,6 +112,10 @@ handle_delpartition(Client &client, Request request, Response &response)
 		return CommandResult::ERROR;
 	}
 
+	if (partition->state_file) {
+		partition->state_file->Write();
+		partition->state_file.reset();
+	}
 	partition->BeginShutdown();
 	instance.DeletePartition(*partition);
 

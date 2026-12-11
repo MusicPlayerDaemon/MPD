@@ -21,6 +21,7 @@ class StateFile final {
 	FarTimerEvent timer_event;
 
 	Partition &partition;
+	const bool shared_storage;
 
 	/**
 	 * These version numbers determine whether we need to save the state
@@ -35,7 +36,8 @@ class StateFile final {
 
 public:
 	StateFile(StateFileConfig &&_config,
-		  Partition &partition, EventLoop &loop);
+		  Partition &partition, EventLoop &loop,
+		  bool shared_storage = true);
 
 	void Read();
 	void Write();
