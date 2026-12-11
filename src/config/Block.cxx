@@ -66,6 +66,21 @@ BlockParam::GetDuration(std::chrono::steady_clock::duration min_value) const
 	});
 }
 
+std::chrono::steady_clock::duration
+BlockParam::GetDuration(std::chrono::steady_clock::duration min_value,
+		std::chrono::steady_clock::duration max_value) const
+{
+	return With([min_value, max_value](const char *s){
+		auto duration = ParseDuration(s);
+		if (duration < min_value)
+			throw std::invalid_argument{"Value is too small"};
+		if (duration > max_value)
+			throw std::invalid_argument{"Value is too large"};
+
+		return duration;
+	});
+}
+
 const BlockParam *
 ConfigBlock::GetBlockParam(const char *name) const noexcept
 {
@@ -168,6 +183,19 @@ ConfigBlock::GetDuration(const char *name,
 		return default_value;
 
 	return bp->GetDuration(min_value);
+}
+
+std::chrono::steady_clock::duration
+ConfigBlock::GetDuration(const char *name,
+			 std::chrono::steady_clock::duration min_value,
+			 std::chrono::steady_clock::duration max_value,
+			 std::chrono::steady_clock::duration default_value) const
+{
+	const BlockParam *bp = GetBlockParam(name);
+	if (bp == nullptr)
+		return default_value;
+
+	return bp->GetDuration(min_value, max_value);
 }
 
 void

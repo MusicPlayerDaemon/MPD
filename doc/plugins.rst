@@ -1571,6 +1571,52 @@ Reroute channels.
      - Specifies the channel mapping.
 
 
+startdelay
+----------
+Insert a duration of silence or low-level noise immediately before
+the stream starts. Some devices drop samples at the start of playback
+as they perform a handshake protocol or power up idle circuits; some
+require some non-zero samples before they begin their handshake. Use
+this filter to ensure the start of the first track is not dropped.
+The delay is inserted whenever the stream starts or re-starts after
+being stopped (for example when the audio format of the input changes,
+or if the output plugin stops when paused). The delay can also
+optionally be inserted when the filter is reset (for example when
+seeking or skipping songs). This plugin is unable to create noise for
+DSD or for 8-bit streams and so the delay for those is always filled
+with silence.
+
+.. list-table::
+   :widths: 20 80
+   :header-rows: 1
+
+   * - Setting
+     - Description
+   * - **duration DURATION**
+     - The delay duration. (for correct syntax see :ref:`durations <config_duration>`)
+       The minimum accepted duration is 1ms, the maximum is 10s.
+       The default duration is 1s.
+   * - **noise yes|no**
+     - When yes, fill the delay with low-level noise (at approximately
+       -90dBFS). This is generally inaudible but sufficient to wake
+       idle devices. The default value is no, which fills the delay
+       with silence. This option is ignored for DSD streams and 8-bit
+       (S8) streams for which the delay is always filled with silence.
+   * - **on_reset yes|no**
+     - When yes, also delay the restart after seeking or skipping songs.
+       The default value is no.
+
+Example:
+
+.. code-block:: none
+
+    filter {
+        name     "delay"
+        plugin   "startdelay"
+        duration "1250ms"
+        noise    "yes"
+    }
+
 .. _playlist_plugins:
 
 Playlist plugins
