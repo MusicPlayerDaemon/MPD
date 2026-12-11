@@ -39,6 +39,10 @@ struct BlockParam {
 	std::chrono::steady_clock::duration
 	GetDuration(std::chrono::steady_clock::duration min_value) const;
 
+	std::chrono::steady_clock::duration
+	GetDuration(std::chrono::steady_clock::duration min_value,
+		    std::chrono::steady_clock::duration max_value) const;
+
 	/**
 	 * Call this method in a "catch" block to throw a nested
 	 * exception showing the location of this setting in the
@@ -133,6 +137,12 @@ struct ConfigBlock {
 	std::chrono::steady_clock::duration
 	GetDuration(const char *name,
 		    std::chrono::steady_clock::duration min_value,
+		    std::chrono::steady_clock::duration default_value) const;
+
+	std::chrono::steady_clock::duration
+	GetDuration(const char *name,
+		    std::chrono::steady_clock::duration min_value,
+		    std::chrono::steady_clock::duration max_value,
 		    std::chrono::steady_clock::duration default_value) const;
 
 	/**
