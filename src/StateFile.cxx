@@ -20,10 +20,10 @@
 static constexpr Domain state_file_domain("state_file");
 
 StateFile::StateFile(StateFileConfig &&_config,
-		     Partition &_partition, EventLoop &_loop)
+		     Partition &_partition, EventLoop &_loop, bool _shared_storage)
 	:config(std::move(_config)), path_utf8(config.path.ToUTF8()),
 	 timer_event(_loop, BIND_THIS_METHOD(OnTimeout)),
-	 partition(_partition)
+	 partition(_partition), shared_storage(_shared_storage)
 {
 }
 
@@ -35,7 +35,8 @@ StateFile::RememberVersions() noexcept
 	prev_playlist_version = playlist_state_get_hash(partition.playlist,
 							partition.pc);
 #ifdef ENABLE_DATABASE
-	prev_storage_version = storage_state_get_hash(partition.instance);
+	if (shared_storage)
+		prev_storage_version = storage_state_get_hash(partition.instance);
 #endif
 }
 
@@ -47,7 +48,7 @@ StateFile::IsModified() const noexcept
 		prev_playlist_version != playlist_state_get_hash(partition.playlist,
 								 partition.pc)
 #ifdef ENABLE_DATABASE
-		|| prev_storage_version != storage_state_get_hash(partition.instance)
+		|| (shared_storage && prev_storage_version != storage_state_get_hash(partition.instance))
 #endif
 		;
 }
@@ -59,7 +60,8 @@ StateFile::Write(BufferedOutputStream &os)
 	audio_output_state_save(os, partition.outputs);
 
 #ifdef ENABLE_DATABASE
-	storage_state_save(os, partition.instance);
+	if (shared_storage)
+		storage_state_save(os, partition.instance);
 #endif
 
 	playlist_state_save(os, partition.playlist, partition.pc);
@@ -118,7 +120,7 @@ try {
 					       partition.playlist,
 					       partition.pc);
 #ifdef ENABLE_DATABASE
-		success = success || storage_state_restore(line, file, partition.instance);
+		success = success || (shared_storage && storage_state_restore(line, file, partition.instance));
 #endif
 
 		if (!success)

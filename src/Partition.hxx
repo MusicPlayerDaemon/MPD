@@ -32,6 +32,7 @@ struct Instance;
 struct RangeArg;
 class MultipleOutputs;
 class SongLoader;
+class StateFile;
 class ClientListener;
 class Client;
 struct ClientPerPartitionListHook;
@@ -50,6 +51,8 @@ struct Partition final : QueueListener, PlayerListener, MixerListener {
 	const std::string name;
 
 	const PartitionConfig &config;
+
+	std::unique_ptr<StateFile> state_file;
 
 	std::unique_ptr<ClientListener> listener;
 

@@ -1821,18 +1821,23 @@ client is assigned to one partition at a time.
 .. _command_newpartition:
 
 :command:`newpartition {NAME}`
-    Create a new partition.
+    Create a new partition. Its name must be nonempty and contain only ASCII
+    letters, digits, underscores and hyphens. Runtime-created partitions have
+    no state file and are not restored on restart.
 
 .. _command_delpartition:
 
 :command:`delpartition {NAME}`
     Delete a partition.  The partition must be empty (no connected
-    clients and no outputs).
+    clients and no outputs). If state files are enabled, a configured
+    partition's state file is written and retained. The partition returns on
+    restart if still configured.
 
 .. _command_moveoutput:
 
 :command:`moveoutput {OUTPUTNAME}`
-    Move an output to the current partition.
+    Move an output to the current partition. This assignment is not restored
+    on restart.
 
 Audio output devices
 ====================
