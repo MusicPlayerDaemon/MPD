@@ -15,6 +15,7 @@
 #include "io/LineReader.hxx"
 #include "io/BufferedOutputStream.hxx"
 #include "player/Control.hxx"
+#include "Partition.hxx"
 #include "util/CharUtil.hxx"
 #include "util/StringAPI.hxx"
 #include "util/StringCompare.hxx"
@@ -122,8 +123,10 @@ bool
 playlist_state_restore(const StateFileConfig &config,
 		       const char *line, LineReader &file,
 		       const SongLoader &song_loader,
-		       struct playlist &playlist, PlayerControl &pc)
+		       Partition &partition)
 {
+	auto &playlist = partition.playlist;
+	auto &pc = partition.pc;
 	int current = -1;
 	SongTime seek_time = SongTime::zero();
 	bool random_mode = false;
@@ -172,6 +175,9 @@ playlist_state_restore(const StateFileConfig &config,
 	}
 
 	playlist.SetRandom(pc, random_mode);
+
+	/* resolve "auto" before playback starts */
+	partition.UpdateEffectiveReplayGainMode();
 
 	if (!playlist.queue.IsEmpty()) {
 		if (!playlist.queue.IsValidPosition(current))
