@@ -106,6 +106,8 @@
 
 #ifndef _WIN32
 #include <unistd.h> // for geteuid()
+#else
+#include <tchar.h>
 #endif
 
 #ifdef ANDROID
@@ -248,7 +250,24 @@ struct ConfiguredPartitionState {
 };
 
 /**
- * Reject state files that are configured twice.
+ * The temporary file FileOutputStream::Commit() renames to #path
+ * when O_TMPFILE is unavailable.
+ */
+static AllocatedPath
+GetStateFileTempPath(Path path) noexcept
+{
+#ifdef _WIN32
+	return path.WithSuffix(_T(".tmp"));
+#else
+	return path + ".tmp";
+#endif
+}
+
+/**
+ * Reject state files that are configured twice, or that are another
+ * state file's temporary file.  Temporary files shared only by
+ * writers are allowed, because all state files are written
+ * sequentially.
  */
 static void
 CheckStateFilePaths(std::span<const Path> paths)
@@ -258,6 +277,14 @@ CheckStateFilePaths(std::span<const Path> paths)
 		if (!final_paths.emplace(path.c_str()).second)
 			throw FmtRuntimeError("State file {:?} is used by more than one partition",
 					      path.ToUTF8());
+
+	for (const auto path : paths) {
+		const auto tmp_path = GetStateFileTempPath(path);
+		const PathTraitsFS::string tmp{tmp_path.c_str()};
+		if (tmp != path.c_str() && final_paths.contains(tmp))
+			throw FmtRuntimeError("State file {:?} is the temporary file of state file {:?}",
+					      tmp_path.ToUTF8(), path.ToUTF8());
+	}
 }
 
 static void
