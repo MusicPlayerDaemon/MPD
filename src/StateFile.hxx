@@ -21,6 +21,7 @@ class StateFile final {
 	FarTimerEvent timer_event;
 
 	Partition &partition;
+	const bool shared_storage;
 
 	/**
 	 * These version numbers determine whether we need to save the state
@@ -34,8 +35,13 @@ class StateFile final {
 #endif
 
 public:
+	/**
+	 * @param shared_storage true to persist instance-wide storage mounts
+	 * (default partition only)
+	 */
 	StateFile(StateFileConfig &&_config,
-		  Partition &partition, EventLoop &loop);
+		  Partition &partition, EventLoop &loop,
+		  bool shared_storage);
 
 	void Read();
 	void Write();

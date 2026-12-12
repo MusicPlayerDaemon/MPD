@@ -248,7 +248,7 @@ glue_state_file_init(Instance &instance, const ConfigData &raw_config)
 
 	instance.state_file = std::make_unique< StateFile>(std::move(config),
 							   instance.partitions.front(),
-							   instance.event_loop);
+							   instance.event_loop, true);
 	instance.state_file->Read();
 }
 
