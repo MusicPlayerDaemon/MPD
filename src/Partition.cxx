@@ -282,7 +282,7 @@ Partition::OnIdleMonitor(unsigned mask) noexcept
 	for (auto &client : clients)
 		client.IdleAdd(mask);
 
-	if (mask & (IDLE_PLAYLIST|IDLE_PLAYER|IDLE_MIXER|IDLE_OUTPUT))
+	if (mask & (IDLE_PLAYLIST|IDLE_PLAYER|IDLE_MIXER|IDLE_OUTPUT|IDLE_OPTIONS))
 		instance.OnStateModified();
 
 #ifdef ENABLE_DBUS
