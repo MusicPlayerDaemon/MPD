@@ -146,7 +146,7 @@ File Settings
    This specifies if a state file is used and where it is located. The state of
    mpd will be saved to this file when mpd is terminated by a TERM signal or by
    the :program:`kill` command. When mpd is restarted, it will read the state file and
-   restore the state of mpd (including the playlist).
+   restore the state of the default partition (including the playlist).
 
 .. confval:: follow_outside_symlinks
    :type: ``yes`` or ``no``
@@ -237,6 +237,8 @@ Partition Settings
 
    Configure a partition with a unique ``name`` other than ``default``.
    An optional ``output`` names one audio output to assign at startup.
+   An optional ``state_file`` specifies a separate file for this partition's
+   state, independently of the global :confval:`state_file`.
 
 Required Audio Output Settings
 ------------------------------

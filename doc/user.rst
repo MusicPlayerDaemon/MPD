@@ -321,7 +321,7 @@ partition called "default".  Additional partitions can be created in
 the configuration file with ``partition`` blocks or at runtime with
 the :ref:`newpartition <command_newpartition>` command.
 
-Example assigning a dedicated audio output to a partition:
+Example with a dedicated audio output and state file:
 
 .. code-block:: none
 
@@ -333,6 +333,7 @@ Example assigning a dedicated audio output to a partition:
     partition {
         name "living_room"
         output "Living room"
+        state_file "$XDG_STATE_HOME/mpd/living-room.state"
     }
 
 The following options are available in ``partition`` blocks:
@@ -349,6 +350,11 @@ The following options are available in ``partition`` blocks:
      - Optional name of an audio output to assign at startup. A block accepts
        at most one ``output`` entry, and an output can be assigned to only
        one partition. Unassigned outputs start in ``default``.
+   * - **state_file**
+     - Optional path for saving and restoring the partition's state.
+
+The top-level :confval:`state_file` applies only to the default
+partition.
 
 Configuring neighbor plugins
 ----------------------------

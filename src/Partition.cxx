@@ -4,6 +4,7 @@
 #include "config.h"
 #include "Partition.hxx"
 #include "Instance.hxx"
+#include "StateFile.hxx"
 #include "Log.hxx"
 #include "config/PartitionConfig.hxx"
 #include "lib/fmt/ExceptionFormatter.hxx"
@@ -282,8 +283,15 @@ Partition::OnIdleMonitor(unsigned mask) noexcept
 	for (auto &client : clients)
 		client.IdleAdd(mask);
 
-	if (mask & (IDLE_PLAYLIST|IDLE_PLAYER|IDLE_MIXER|IDLE_OUTPUT|IDLE_OPTIONS))
+	constexpr unsigned STATE_MASK =
+		IDLE_PLAYLIST|IDLE_PLAYER|IDLE_MIXER|IDLE_OUTPUT|IDLE_OPTIONS;
+
+	if (mask & STATE_MASK) {
 		instance.OnStateModified();
+
+		if (state_file)
+			state_file->CheckModified();
+	}
 
 #ifdef ENABLE_DBUS
 	if (instance.inhibit_idle && !inhibit_idle_error && (mask & IDLE_PLAYER) != 0) {

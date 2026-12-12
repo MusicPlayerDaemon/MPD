@@ -96,6 +96,9 @@
 #endif
 
 #include <climits>
+#include <set>
+#include <span>
+#include <vector>
 
 #ifndef ANDROID
 #include <clocale>
@@ -239,17 +242,51 @@ LoadStickerDatabase(const ConfigData &config)
 
 #endif
 
-static void
-glue_state_file_init(Instance &instance, const ConfigData &raw_config)
-{
-	StateFileConfig config(raw_config);
-	if (!config.IsEnabled())
-		return;
+struct ConfiguredPartitionState {
+	Partition &partition;
+	AllocatedPath path;
+};
 
-	instance.state_file = std::make_unique< StateFile>(std::move(config),
-							   instance.partitions.front(),
-							   instance.event_loop, true);
-	instance.state_file->Read();
+/**
+ * Reject state files that are configured twice.
+ */
+static void
+CheckStateFilePaths(std::span<const Path> paths)
+{
+	std::set<PathTraitsFS::string> final_paths;
+	for (const auto path : paths)
+		if (!final_paths.emplace(path.c_str()).second)
+			throw FmtRuntimeError("State file {:?} is used by more than one partition",
+					      path.ToUTF8());
+}
+
+static void
+glue_state_file_init(Instance &instance, const ConfigData &raw_config,
+		     std::span<ConfiguredPartitionState> partition_states)
+{
+	const StateFileConfig config(raw_config);
+
+	std::vector<Path> paths;
+	if (config.IsEnabled())
+		paths.emplace_back(config.path);
+	for (const auto &state : partition_states)
+		paths.emplace_back(state.path);
+	CheckStateFilePaths(paths);
+
+	if (config.IsEnabled()) {
+		instance.state_file = std::make_unique<StateFile>(StateFileConfig(config),
+								 instance.partitions.front(),
+								 instance.event_loop, true);
+		instance.state_file->Read();
+	}
+
+	for (auto &[partition, path] : partition_states) {
+		auto partition_config = config;
+		partition_config.path = std::move(path);
+		partition.state_file = std::make_unique<StateFile>(std::move(partition_config),
+								  partition, instance.event_loop, false);
+		partition.state_file->Read();
+	}
 }
 
 /**
@@ -387,6 +424,7 @@ MainConfigured(const CommandLineOptions &options,
 		partition.UpdateEffectiveReplayGainMode();
 	}
 
+	std::vector<ConfiguredPartitionState> partition_states;
 	raw_config.WithEach(ConfigBlockOption::PARTITION, [&](const auto &block){
 		const char *name = block.GetBlockValue("name");
 		if (name == nullptr)
@@ -416,6 +454,10 @@ MainConfigured(const CommandLineOptions &options,
 			/* resolve "auto" for the new output */
 			partition.UpdateEffectiveReplayGainMode();
 		}
+
+		auto state_path = block.GetPath("state_file");
+		if (!state_path.IsNull())
+			partition_states.emplace_back(partition, std::move(state_path));
 	});
 
 	client_manager_init(raw_config);
@@ -484,7 +526,7 @@ MainConfigured(const CommandLineOptions &options,
 	}
 #endif
 
-	glue_state_file_init(instance, raw_config);
+	glue_state_file_init(instance, raw_config, partition_states);
 
 #ifdef ENABLE_DATABASE
 	if (raw_config.GetBool(ConfigOption::AUTO_UPDATE, false)) {
@@ -539,6 +581,9 @@ MainConfigured(const CommandLineOptions &options,
 
 	if (instance.state_file)
 		instance.state_file->Write();
+	for (auto &partition : instance.partitions)
+		if (partition.state_file)
+			partition.state_file->Write();
 
 	instance.BeginShutdownUpdate();
 	instance.BeginShutdownPartitions();

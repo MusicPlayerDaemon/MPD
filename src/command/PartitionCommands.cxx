@@ -5,6 +5,7 @@
 #include "Request.hxx"
 #include "Instance.hxx"
 #include "Partition.hxx"
+#include "StateFile.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "output/Control.hxx"
 #include "output/Filtered.hxx"
@@ -124,6 +125,10 @@ handle_delpartition(Client &client, Request request, Response &response)
 		return CommandResult::ERROR;
 	}
 
+	if (partition->state_file) {
+		partition->state_file->Write();
+		partition->state_file.reset();
+	}
 	partition->BeginShutdown();
 	instance.DeletePartition(*partition);
 

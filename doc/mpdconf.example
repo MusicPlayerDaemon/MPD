@@ -223,6 +223,7 @@ input {
 #partition {
 #	name		"living_room"
 #	output		"My ALSA Device"
+#	state_file	"$XDG_STATE_HOME/mpd/living-room.state"
 #}
 #
 # An example of an OSS output:

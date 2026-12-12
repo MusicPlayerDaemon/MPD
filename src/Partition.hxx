@@ -32,6 +32,7 @@ struct Instance;
 struct RangeArg;
 class MultipleOutputs;
 class SongLoader;
+class StateFile;
 class ClientListener;
 class Client;
 struct ClientPerPartitionListHook;
@@ -69,6 +70,8 @@ struct Partition final : QueueListener, PlayerListener, MixerListener {
 	MixerMemento mixer_memento;
 
 	PlayerControl pc;
+
+	std::unique_ptr<StateFile> state_file;
 
 	ReplayGainMode replay_gain_mode = ReplayGainMode::OFF;
 
