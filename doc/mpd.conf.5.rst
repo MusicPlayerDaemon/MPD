@@ -229,6 +229,15 @@ Other Settings
    no audio_output section is specified, then MPD will scan for a usable audio
    output.
 
+Partition Settings
+------------------
+
+.. confval:: partition
+   :type: BLOCK
+
+   Configure a partition with a unique ``name`` other than ``default``.
+   An optional ``output`` names one audio output to assign at startup.
+
 Required Audio Output Settings
 ------------------------------
 

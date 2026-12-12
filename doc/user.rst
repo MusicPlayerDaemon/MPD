@@ -321,13 +321,18 @@ partition called "default".  Additional partitions can be created in
 the configuration file with ``partition`` blocks or at runtime with
 the :ref:`newpartition <command_newpartition>` command.
 
-Example for specifying an additional partition in the configuration
-file:
+Example assigning a dedicated audio output to a partition:
 
 .. code-block:: none
 
+    audio_output {
+        type "alsa"
+        name "Living room"
+    }
+
     partition {
-        name "foo"
+        name "living_room"
+        output "Living room"
     }
 
 The following options are available in ``partition`` blocks:
@@ -339,8 +344,11 @@ The following options are available in ``partition`` blocks:
    * - Name
      - Description
    * - **name**
-     - The name of the partition.
-
+     - A unique partition name other than ``default``.
+   * - **output**
+     - Optional name of an audio output to assign at startup. A block accepts
+       at most one ``output`` entry, and an output can be assigned to only
+       one partition. Unassigned outputs start in ``default``.
 
 Configuring neighbor plugins
 ----------------------------

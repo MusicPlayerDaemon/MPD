@@ -220,6 +220,11 @@ input {
 ##	mixer_index	"0"		# optional
 #}
 #
+#partition {
+#	name		"living_room"
+#	output		"My ALSA Device"
+#}
+#
 # An example of an OSS output:
 #
 #audio_output {

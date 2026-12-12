@@ -15,6 +15,7 @@
 #include "client/Listener.hxx"
 #include "command/AllCommands.hxx"
 #include "Partition.hxx"
+#include "output/Control.hxx"
 #include "tag/Config.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "Log.hxx"
@@ -395,6 +396,26 @@ MainConfigured(const CommandLineOptions &options,
 			throw FmtRuntimeError("Duplicate partition name: {:?}", name);
 
 		instance.partitions.emplace_back(name, instance.partitions.front());
+		auto &partition = instance.partitions.back();
+		if (const char *output_name = block.GetBlockValue("output")) {
+			auto *output = instance.outputs.FindByName(output_name);
+			if (output == nullptr)
+				throw FmtRuntimeError("Unknown output {:?} for partition {:?}",
+						      output_name, name);
+
+			auto *owner = instance.FindOwningPartition(*output);
+			if (owner != &instance.partitions.front())
+				throw FmtRuntimeError("Output {:?} is assigned to more than one partition",
+						      output_name);
+
+			const bool enabled = output->IsEnabled();
+			owner->outputs.ReleaseOwnership(*output);
+			partition.outputs.AcquireOwnership(*output, enabled,
+							   partition.replay_gain_mode);
+
+			/* resolve "auto" for the new output */
+			partition.UpdateEffectiveReplayGainMode();
+		}
 	});
 
 	client_manager_init(raw_config);
