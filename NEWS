@@ -1,6 +1,7 @@
 ver 0.25.3 (not yet released)
 * state file
   - save after changing options (e.g. "repeat")
+  - fix ReplayGain mode "auto" after restoring random mode
 
 ver 0.25.2 (2026/12/10)
 * protocol
