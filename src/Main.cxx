@@ -35,6 +35,7 @@
 #include "thread/Slack.hxx"
 #include "net/Init.hxx"
 #include "lib/icu/Init.hxx"
+#include "lib/fmt/RuntimeError.hxx"
 #include "config/Check.hxx"
 #include "config/Data.hxx"
 #include "config/Param.hxx"
@@ -389,6 +390,9 @@ MainConfigured(const CommandLineOptions &options,
 		const char *name = block.GetBlockValue("name");
 		if (name == nullptr)
 			throw std::runtime_error("Missing 'name'");
+
+		if (instance.FindPartition(name) != nullptr)
+			throw FmtRuntimeError("Duplicate partition name: {:?}", name);
 
 		instance.partitions.emplace_back(name, instance.partitions.front());
 	});
