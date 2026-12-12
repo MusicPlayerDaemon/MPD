@@ -1,4 +1,6 @@
 ver 0.25.3 (not yet released)
+* state file
+  - save after changing options (e.g. "repeat")
 
 ver 0.25.2 (2026/12/10)
 * protocol
