@@ -247,10 +247,15 @@ struct WavpackInput {
 	int32_t ReadBytes(std::span<std::byte> dest) noexcept;
 
 	[[nodiscard]] InputStream::offset_type GetPos() const noexcept {
-		return is.GetOffset();
+		/* the pushed-back byte has already been read from
+		   the InputStream */
+		return is.GetOffset() - (last_byte != EOF);
 	}
 
 	int SetPosAbs(InputStream::offset_type pos) noexcept {
+		/* like fseek(), discard the pushed-back byte */
+		last_byte = EOF;
+
 		try {
 			is.LockSeek(pos);
 			return 0;
@@ -266,7 +271,7 @@ struct WavpackInput {
 			break;
 
 		case SEEK_CUR:
-			offset += is.GetOffset();
+			offset += GetPos();
 			break;
 
 		case SEEK_END:
