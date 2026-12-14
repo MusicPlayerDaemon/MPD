@@ -5,6 +5,7 @@ ver 0.25.3 (not yet released)
   - mad: fix skipping ID3 tags larger than 16 kB if libid3tag is disabled
   - mad: skip frames whose sample rate differs from the first one
   - mad: drop the encoder delay again after seeking to the start
+  - mad: drop the encoder delay of non-seekable streams
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
