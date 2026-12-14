@@ -34,7 +34,7 @@ ProxyInputStream::SetInput(InputStreamPtr _input) noexcept
 }
 
 void
-ProxyInputStream::CopyAttributes()
+ProxyInputStream::CopyAttributes() noexcept
 {
 	assert(input);
 
