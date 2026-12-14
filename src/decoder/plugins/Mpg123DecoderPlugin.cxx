@@ -206,6 +206,17 @@ GetAudioFormat(mpg123_handle &handle, AudioFormat &audio_format)
 	return true;
 }
 
+/**
+ * Request float output, which libmpg123 produces without clipping
+ * and without losing precision.
+ */
+static void
+RequestFloat(mpg123_handle &handle) noexcept
+{
+	if (mpg123_feature(MPG123_FEATURE_OUTPUT_FLOAT32))
+		mpg123_param(&handle, MPG123_ADD_FLAGS, MPG123_FORCE_FLOAT, 0);
+}
+
 #ifdef ENABLE_ID3TAG
 
 static UniqueId3Tag
@@ -374,6 +385,8 @@ Decode(DecoderClient &client, InputStream *is,
 	mpg123_param(&handle, MPG123_ADD_FLAGS, MPG123_SKIP_ID3V2, 0);
 #endif
 
+	RequestFloat(handle);
+
 	AudioFormat audio_format;
 	if (!GetAudioFormat(handle, audio_format))
 		return;
@@ -525,6 +538,8 @@ Scan(mpg123_handle &handle, TagHandler &handler) noexcept
 	mpg123_param(&handle, MPG123_ADD_FLAGS, MPG123_STORE_RAW_ID3, 0);
 	mpg123_param(&handle, MPG123_ADD_FLAGS, MPG123_SKIP_ID3V2, 0);
 #endif
+
+	RequestFloat(handle);
 
 	if (full_scan)
 		mpg123_scan(&handle);

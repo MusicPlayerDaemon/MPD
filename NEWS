@@ -4,6 +4,7 @@ ver 0.26 (not yet released)
   - ffmpeg: support DSD output
   - fluidsynth: require at least version 2
   - mikmod: support archives and remote files
+  - mpg123: output floating point samples instead of 16 bit integer
   - vorbis: report the bit rate
 * playlist
   - cue: map "SONGWRITER" to "Composer"
