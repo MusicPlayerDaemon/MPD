@@ -182,6 +182,11 @@ DecodeMemoryStream(const DecoderPlugin &plugin,
 		   CaptureDecoderClient &client,
 		   const char *mime_type)
 {
+	if (plugin.stream_decode == nullptr) {
+		plugin.MemoryDecode(client, data);
+		return;
+	}
+
 	Mutex mutex;
 	MemoryInputStream is{uri, mutex, data, mime_type};
 
@@ -212,7 +217,9 @@ ScanMemoryStream(const DecoderPlugin &plugin,
 	CaptureTagHandler handler{tag_builder};
 
 	DecoderScanResult result;
-	result.recognized = plugin.ScanStream(is, handler);
+	result.recognized = plugin.scan_stream != nullptr
+		? plugin.ScanStream(is, handler)
+		: plugin.ScanMemory(data, handler);
 	result.audio_format = handler.audio_format;
 	result.duration = handler.duration;
 	result.tag = tag_builder.Commit();

@@ -5,6 +5,7 @@
 #include "Control.hxx"
 #include "Bridge.hxx"
 #include "DecoderPlugin.hxx"
+#include "Memory.hxx"
 #include "song/DetachedSong.hxx"
 #include "MusicPipe.hxx"
 #include "fs/Traits.hxx"
@@ -113,9 +114,10 @@ static DecodeResult
 decoder_stream_decode(const DecoderPlugin &plugin,
 		      DecoderBridge &bridge,
 		      InputStream &input_stream,
+		      DecoderMemory &memory,
 		      std::unique_lock<Mutex> &lock)
 {
-	assert(plugin.stream_decode != nullptr);
+	assert(plugin.SupportsStreamDecode());
 	assert(bridge.stream_tag == nullptr);
 	assert(bridge.decoder_tag == nullptr);
 	assert(input_stream.IsReady());
@@ -138,7 +140,11 @@ decoder_stream_decode(const DecoderPlugin &plugin,
 		FmtThreadName("decoder:{}", plugin.name);
 		AtScopeExit() { SetThreadName("decoder"); };
 
-		plugin.StreamDecode(bridge, input_stream);
+		if (plugin.stream_decode != nullptr)
+			plugin.StreamDecode(bridge, input_stream);
+		else if (const auto src = memory.Get(&bridge, input_stream);
+			 !src.empty())
+			plugin.MemoryDecode(bridge, src);
 	}
 
 	assert(bridge.dc.state == DecoderState::START ||
@@ -207,6 +213,7 @@ decoder_check_plugin_suffix(const DecoderPlugin &plugin,
 
 static DecodeResult
 decoder_run_stream_plugin(DecoderBridge &bridge, InputStream &is,
+			  DecoderMemory &memory,
 			  std::unique_lock<Mutex> &lock,
 			  std::string_view suffix,
 			  const DecoderPlugin &plugin)
@@ -215,16 +222,17 @@ decoder_run_stream_plugin(DecoderBridge &bridge, InputStream &is,
 	    !decoder_check_plugin_suffix(plugin, suffix))
 		return DecodeResult::NO_PLUGIN;
 
-	if (plugin.stream_decode == nullptr)
+	if (!plugin.SupportsStreamDecode())
 		return DecodeResult::NO_STREAM_PLUGIN;
 
 	bridge.Reset();
 
-	return decoder_stream_decode(plugin, bridge, is, lock);
+	return decoder_stream_decode(plugin, bridge, is, memory, lock);
 }
 
 static DecodeResult
 decoder_run_stream_locked(DecoderBridge &bridge, InputStream &is,
+			  DecoderMemory &memory,
 			  std::unique_lock<Mutex> &lock,
 			  std::string_view uri)
 {
@@ -232,7 +240,8 @@ decoder_run_stream_locked(DecoderBridge &bridge, InputStream &is,
 
 	DecodeResult result = DecodeResult::NO_PLUGIN;
 	for (const auto &plugin : GetEnabledDecoderPlugins()) {
-		const auto r = decoder_run_stream_plugin(bridge, is, lock, suffix, plugin);
+		const auto r = decoder_run_stream_plugin(bridge, is, memory, lock,
+							 suffix, plugin);
 		if (r > result) {
 			result = r;
 			if (IsFinalDecodeResult(result))
@@ -248,6 +257,7 @@ decoder_run_stream_locked(DecoderBridge &bridge, InputStream &is,
  */
 static DecodeResult
 decoder_run_stream_fallback(DecoderBridge &bridge, InputStream &is,
+			    DecoderMemory &memory,
 			    std::unique_lock<Mutex> &lock)
 {
 	const struct DecoderPlugin *plugin;
@@ -260,10 +270,10 @@ decoder_run_stream_fallback(DecoderBridge &bridge, InputStream &is,
 	if (plugin == nullptr)
 		return DecodeResult::NO_PLUGIN;
 
-	if (plugin->stream_decode == nullptr)
+	if (!plugin->SupportsStreamDecode())
 		return DecodeResult::NO_STREAM_PLUGIN;
 
-	return decoder_stream_decode(*plugin, bridge, is, lock);
+	return decoder_stream_decode(*plugin, bridge, is, memory, lock);
 }
 
 /**
@@ -359,12 +369,15 @@ decoder_run_stream(DecoderBridge &bridge, std::string_view uri)
 
 	MaybeLoadReplayGain(bridge, *input_stream);
 
+	DecoderMemory memory;
+
 	std::unique_lock lock{dc.mutex};
 
 	if (dc.command == DecoderCommand::STOP)
 		return DecodeResult::STOP;
 
-	if (auto r = decoder_run_stream_locked(bridge, *input_stream, lock, uri);
+	if (auto r = decoder_run_stream_locked(bridge, *input_stream, memory,
+					       lock, uri);
 	    r > result) {
 		result = r;
 		if (IsFinalDecodeResult(result))
@@ -373,7 +386,8 @@ decoder_run_stream(DecoderBridge &bridge, std::string_view uri)
 
 	/* fallback to mp3: this is needed for bastard streams that
 	   don't have a suffix or set the mimeType */
-	if (auto r = decoder_run_stream_fallback(bridge, *input_stream, lock);
+	if (auto r = decoder_run_stream_fallback(bridge, *input_stream, memory,
+						 lock);
 	    r > result) {
 		result = r;
 	}
@@ -388,7 +402,7 @@ decoder_run_stream(DecoderBridge &bridge, std::string_view uri)
  */
 static DecodeResult
 TryDecoderFile(DecoderBridge &bridge, Path path_fs, std::string_view suffix,
-	       InputStream &input_stream,
+	       InputStream &input_stream, DecoderMemory &memory,
 	       const DecoderPlugin &plugin)
 {
 	if (!plugin.SupportsSuffix(suffix))
@@ -401,10 +415,10 @@ TryDecoderFile(DecoderBridge &bridge, Path path_fs, std::string_view suffix,
 	if (plugin.file_decode != nullptr) {
 		const std::lock_guard protect{dc.mutex};
 		return decoder_file_decode(plugin, bridge, path_fs);
-	} else if (plugin.stream_decode != nullptr) {
+	} else if (plugin.SupportsStreamDecode()) {
 		std::unique_lock lock{dc.mutex};
 		return decoder_stream_decode(plugin, bridge, input_stream,
-					     lock);
+					     memory, lock);
 	} else
 		return DecodeResult::NO_STREAM_PLUGIN;
 }
@@ -486,9 +500,12 @@ decoder_run_file(DecoderBridge &bridge, std::string_view uri_utf8, Path path_fs)
 
 	MaybeLoadReplayGain(bridge, *input_stream);
 
+	DecoderMemory memory;
+
 	DecodeResult result = DecodeResult::NO_PLUGIN;
 	for (const auto &plugin : GetEnabledDecoderPlugins()) {
-		if (const auto r = TryDecoderFile(bridge, path_fs, suffix, *input_stream, plugin);
+		if (const auto r = TryDecoderFile(bridge, path_fs, suffix,
+						  *input_stream, memory, plugin);
 		    r > result) {
 			result = r;
 			if (IsFinalDecodeResult(result))

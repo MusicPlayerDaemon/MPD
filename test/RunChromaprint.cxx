@@ -6,6 +6,7 @@
 #include "lib/chromaprint/DecoderClient.hxx"
 #include "event/Thread.hxx"
 #include "decoder/DecoderList.hxx"
+#include "decoder/Memory.hxx"
 #include "decoder/DecoderPlugin.hxx"
 #include "decoder/DecoderAPI.hxx" /* for class StopDecoder */
 #include "input/Init.hxx"
@@ -142,10 +143,17 @@ try {
 			plugin->FileDecode(client, FromNarrowPath(c.uri));
 		} catch (StopDecoder) {
 		}
-	} else if (plugin->stream_decode != nullptr) {
+	} else if (plugin->SupportsStreamDecode()) {
 		auto is = InputStream::OpenReady(c.uri, client.mutex);
 		try {
-			plugin->StreamDecode(client, *is);
+			if (plugin->stream_decode != nullptr)
+				plugin->StreamDecode(client, *is);
+			else {
+				DecoderMemory memory;
+				if (const auto src = memory.Get(&client, *is);
+				    !src.empty())
+					plugin->MemoryDecode(client, src);
+			}
 		} catch (StopDecoder) {
 		}
 	} else {

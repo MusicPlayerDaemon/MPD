@@ -7,6 +7,7 @@
 #include "lib/chromaprint/DecoderClient.hxx"
 #include "decoder/DecoderAPI.hxx"
 #include "decoder/DecoderList.hxx"
+#include "decoder/Memory.hxx"
 #include "storage/StorageInterface.hxx"
 #include "client/Client.hxx"
 #include "client/Response.hxx"
@@ -40,6 +41,12 @@ class GetChromaprintCommand final
 	bool cancel = false;
 
 	std::string fingerprint;
+
+	/**
+	 * The stream loaded into memory for plugins implementing
+	 * memory_decode().
+	 */
+	DecoderMemory memory;
 
 public:
 	GetChromaprintCommand(Client &_client, std::string &&_uri,
@@ -104,7 +111,7 @@ inline void
 GetChromaprintCommand::DecodeStream(InputStream &input_stream,
 				    const DecoderPlugin &plugin)
 {
-	assert(plugin.stream_decode != nullptr);
+	assert(plugin.SupportsStreamDecode());
 	assert(input_stream.IsReady());
 
 	CheckCancel();
@@ -115,7 +122,11 @@ GetChromaprintCommand::DecodeStream(InputStream &input_stream,
 	} catch (...) {
 	}
 
-	plugin.StreamDecode(*this, input_stream);
+	if (plugin.stream_decode != nullptr)
+		plugin.StreamDecode(*this, input_stream);
+	else if (const auto src = memory.Get(this, input_stream);
+		 !src.empty())
+		plugin.MemoryDecode(*this, src);
 }
 
 [[gnu::pure]]
@@ -123,7 +134,7 @@ static bool
 decoder_check_plugin_mime(const DecoderPlugin &plugin,
 			  const InputStream &is) noexcept
 {
-	assert(plugin.stream_decode != nullptr);
+	assert(plugin.SupportsStreamDecode());
 
 	const char *mime_type = is.GetMimeType();
 	return mime_type != nullptr &&
@@ -135,7 +146,7 @@ static bool
 decoder_check_plugin_suffix(const DecoderPlugin &plugin,
 			    std::string_view suffix) noexcept
 {
-	assert(plugin.stream_decode != nullptr);
+	assert(plugin.SupportsStreamDecode());
 
 	return !suffix.empty() && plugin.SupportsSuffix(suffix);
 }
@@ -145,7 +156,7 @@ static bool
 decoder_check_plugin(const DecoderPlugin &plugin, const InputStream &is,
 		     std::string_view suffix) noexcept
 {
-	return plugin.stream_decode != nullptr &&
+	return plugin.SupportsStreamDecode() &&
 		(decoder_check_plugin_mime(plugin, is) ||
 		 decoder_check_plugin_suffix(plugin, suffix));
 }
@@ -215,7 +226,7 @@ GetChromaprintCommand::DecodeFile(std::string_view suffix, InputStream &is,
 	if (plugin.file_decode != nullptr) {
 		plugin.FileDecode(*this, path);
 		return IsReady();
-	} else if (plugin.stream_decode != nullptr) {
+	} else if (plugin.SupportsStreamDecode()) {
 		DecodeStream(is, plugin);
 		return IsReady();
 	} else

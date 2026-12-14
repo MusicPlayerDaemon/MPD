@@ -5,6 +5,7 @@
 #include "ConfigGlue.hxx"
 #include "event/Thread.hxx"
 #include "decoder/DecoderList.hxx"
+#include "decoder/Memory.hxx"
 #include "decoder/DecoderPlugin.hxx"
 #include "input/Init.hxx"
 #include "input/InputStream.hxx"
@@ -160,9 +161,15 @@ try {
 	Mutex mutex;
 	InputStreamPtr is;
 
-	if (!success && plugin->scan_stream != nullptr) {
+	if (!success && plugin->SupportsScanStream()) {
 		is = InputStream::OpenReady(c.uri, mutex);
-		success = plugin->ScanStream(*is, h);
+		if (plugin->scan_stream != nullptr)
+			success = plugin->ScanStream(*is, h);
+		else {
+			DecoderMemory memory;
+			const auto src = memory.Get(nullptr, *is);
+			success = !src.empty() && plugin->ScanMemory(src, h);
+		}
 	}
 
 	if (!success) {

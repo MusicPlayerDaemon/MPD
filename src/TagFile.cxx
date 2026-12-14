@@ -8,6 +8,7 @@
 #include "fs/Path.hxx"
 #include "decoder/DecoderList.hxx"
 #include "decoder/DecoderPlugin.hxx"
+#include "decoder/Memory.hxx"
 #include "input/InputStream.hxx"
 #include "input/LocalOpen.hxx"
 
@@ -22,6 +23,12 @@ class TagFileScan {
 	Mutex mutex;
 	InputStreamPtr is;
 
+	/**
+	 * The stream loaded into memory for plugins implementing
+	 * scan_memory().
+	 */
+	DecoderMemory memory;
+
 public:
 	TagFileScan(Path _path_fs, const char *_suffix,
 		    TagHandler &_handler) noexcept
@@ -34,7 +41,7 @@ public:
 	}
 
 	bool ScanStream(const DecoderPlugin &plugin) {
-		if (plugin.scan_stream == nullptr)
+		if (!plugin.SupportsScanStream())
 			return false;
 
 		/* open the InputStream (if not already open) */
@@ -45,7 +52,11 @@ public:
 		}
 
 		/* now try the stream_tag() method */
-		return plugin.ScanStream(*is, handler);
+		if (plugin.scan_stream != nullptr)
+			return plugin.ScanStream(*is, handler);
+
+		const auto src = memory.Get(nullptr, *is);
+		return !src.empty() && plugin.ScanMemory(src, handler);
 	}
 
 	bool Scan(const DecoderPlugin &plugin) {

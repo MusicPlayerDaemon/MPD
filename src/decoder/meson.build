@@ -7,6 +7,7 @@ decoder_api = static_library(
   'Reader.cxx',
   'DecoderBuffer.cxx',
   'DecoderPlugin.cxx',
+  'Memory.cxx',
   include_directories: inc,
   dependencies: [
     log_dep,

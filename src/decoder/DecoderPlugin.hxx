@@ -4,8 +4,10 @@
 #ifndef MPD_DECODER_PLUGIN_HXX
 #define MPD_DECODER_PLUGIN_HXX
 
+#include <cstddef>
 #include <forward_list>  // IWYU pragma: export
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -55,9 +57,9 @@ struct DecoderPlugin {
 	/**
 	 * Decode a stream (data read from an #InputStream object).
 	 *
-	 * Either implement this method or file_decode().  If
-	 * possible, it is recommended to implement this method,
-	 * because it is more versatile.
+	 * Either implement this method or memory_decode() or
+	 * file_decode().  If possible, it is recommended to implement
+	 * this method, because it is more versatile.
 	 */
 	void (*stream_decode)(DecoderClient &client, InputStream &is) = nullptr;
 
@@ -67,6 +69,15 @@ struct DecoderPlugin {
 	 * Either implement this method or stream_decode().
 	 */
 	void (*file_decode)(DecoderClient &client, Path path_fs) = nullptr;
+
+	/**
+	 * Decode a file which has been loaded into memory.  This is
+	 * used instead of stream_decode() for libraries which need
+	 * the whole file at once; the decoder core reads the
+	 * #InputStream into a buffer.
+	 */
+	void (*memory_decode)(DecoderClient &client,
+			      std::span<const std::byte> src) = nullptr;
 
 	/**
          * Scan metadata of a file.
@@ -85,6 +96,15 @@ struct DecoderPlugin {
 	 * @return false if the stream was not recognized
 	 */
 	bool (*scan_stream)(InputStream &is, TagHandler &handler) = nullptr;
+
+	/**
+	 * Scan metadata of a file which has been loaded into memory
+	 * (see memory_decode()).
+	 *
+	 * @return false if the file was not recognized
+	 */
+	bool (*scan_memory)(std::span<const std::byte> src,
+			    TagHandler &handler) = nullptr;
 
 	/**
 	 * @brief Return a "virtual" filename for subtracks in
@@ -123,10 +143,27 @@ struct DecoderPlugin {
 	}
 
 	/**
+	 * Can this plugin decode an #InputStream (with stream_decode()
+	 * or memory_decode())?
+	 */
+	bool SupportsStreamDecode() const noexcept {
+		return stream_decode != nullptr || memory_decode != nullptr;
+	}
+
+	/**
 	 * Decode a stream.
 	 */
 	void StreamDecode(DecoderClient &client, InputStream &is) const {
 		stream_decode(client, is);
+	}
+
+	/**
+	 * Decode a file which has been loaded into memory (see
+	 * #DecoderMemory).
+	 */
+	void MemoryDecode(DecoderClient &client,
+			  std::span<const std::byte> src) const {
+		memory_decode(client, src);
 	}
 
 	/**
@@ -155,11 +192,30 @@ struct DecoderPlugin {
 	}
 
 	/**
+	 * Can this plugin scan an #InputStream (with scan_stream() or
+	 * scan_memory())?
+	 */
+	bool SupportsScanStream() const noexcept {
+		return scan_stream != nullptr || scan_memory != nullptr;
+	}
+
+	/**
 	 * Read the tag of a stream.
 	 */
 	bool ScanStream(InputStream &is, TagHandler &handler) const {
 		return scan_stream != nullptr
 			? scan_stream(is, handler)
+			: false;
+	}
+
+	/**
+	 * Read the tag of a file which has been loaded into memory
+	 * (see #DecoderMemory).
+	 */
+	bool ScanMemory(std::span<const std::byte> src,
+			TagHandler &handler) const {
+		return scan_memory != nullptr
+			? scan_memory(src, handler)
 			: false;
 	}
 

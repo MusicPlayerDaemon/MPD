@@ -8,6 +8,7 @@
 #include "util/MimeType.hxx"
 #include "decoder/DecoderList.hxx"
 #include "decoder/DecoderPlugin.hxx"
+#include "decoder/Memory.hxx"
 #include "input/InputStream.hxx"
 #include "thread/Mutex.hxx"
 #include "uri/Extract.hxx"
@@ -41,6 +42,8 @@ tag_stream_scan(InputStream &is, TagHandler &handler)
 	if (full_mime != nullptr)
 		mime_base = GetMimeTypeBase(full_mime);
 
+	DecoderMemory memory;
+
 	for (const auto &plugin : GetEnabledDecoderPlugins()) {
 		if (!CheckDecoderPlugin(plugin, suffix, mime_base))
 			continue;
@@ -50,8 +53,14 @@ tag_stream_scan(InputStream &is, TagHandler &handler)
 		} catch (...) {
 		}
 
-		if (plugin.ScanStream(is, handler))
-			return true;
+		if (plugin.scan_stream != nullptr) {
+			if (plugin.ScanStream(is, handler))
+				return true;
+		} else if (plugin.scan_memory != nullptr) {
+			if (const auto src = memory.Get(nullptr, is);
+			    !src.empty() && plugin.ScanMemory(src, handler))
+				return true;
+		}
 	}
 
 	return false;
