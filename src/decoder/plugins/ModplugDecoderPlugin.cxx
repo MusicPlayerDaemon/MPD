@@ -3,11 +3,9 @@
 
 #include "ModplugDecoderPlugin.hxx"
 #include "../DecoderAPI.hxx"
-#include "input/InputStream.hxx"
 #include "tag/Handler.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "thread/Mutex.hxx"
-#include "util/AllocatedArray.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 
@@ -61,20 +59,14 @@ modplug_decoder_init(const ConfigBlock &block)
 }
 
 static ModPlugFile *
-LoadModPlugFile(DecoderClient *client, InputStream &is)
+LoadModPlugFile(std::span<const std::byte> src) noexcept
 {
-	const auto buffer = decoder_read_all(modplug_domain, client, is);
-	if (buffer == nullptr) {
-		LogWarning(modplug_domain, "could not load stream");
-		return nullptr;
-	}
-
 	const std::lock_guard lock{modplug_mutex};
-	return ModPlug_Load(buffer.data(), buffer.size());
+	return ModPlug_Load(src.data(), src.size());
 }
 
 static void
-mod_decode(DecoderClient &client, InputStream &is)
+mod_decode(DecoderClient &client, std::span<const std::byte> src)
 {
 	ModPlug_Settings settings;
 	int ret;
@@ -93,7 +85,7 @@ mod_decode(DecoderClient &client, InputStream &is)
 		ModPlug_SetSettings(&settings);
 	}
 
-	ModPlugFile *f = LoadModPlugFile(&client, is);
+	ModPlugFile *f = LoadModPlugFile(src);
 	if (f == nullptr) {
 		LogWarning(modplug_domain, "could not decode stream");
 		return;
@@ -132,9 +124,9 @@ mod_decode(DecoderClient &client, InputStream &is)
 }
 
 static bool
-modplug_scan_stream(InputStream &is, TagHandler &handler) noexcept
+modplug_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
 {
-	ModPlugFile *f = LoadModPlugFile(nullptr, is);
+	ModPlugFile *f = LoadModPlugFile(src);
 	if (f == nullptr)
 		return false;
 
@@ -161,7 +153,7 @@ static constexpr const char *mod_suffixes[] = {
 constexpr DecoderPlugin modplug_decoder_plugin{
 	.name = "modplug",
 	.init = modplug_decoder_init,
-	.stream_decode = mod_decode,
-	.scan_stream = modplug_scan_stream,
+	.memory_decode = mod_decode,
+	.scan_memory = modplug_scan_memory,
 	.suffixes = mod_suffixes,
 };
