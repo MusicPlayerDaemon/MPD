@@ -13,6 +13,7 @@ ver 0.25.3 (not yet released)
   - mad: drop the encoder delay of non-seekable streams
   - mpg123: fix stop after a change of the sample rate or channel count
   - mpg123: fix truncated end of songs
+  - wavpack: fix playback of files inside archives
   - wavpack: pass tags from remote streams (e.g. ICY) to MPD
 * state file
   - save after changing options (e.g. "repeat")

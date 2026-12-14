@@ -446,22 +446,6 @@ wavpack_streamdecode(DecoderClient &client, InputStream &is)
 	wavpack_decode(client, &is, wpc, can_seek);
 }
 
-/*
- * Decodes a file.
- */
-static void
-wavpack_filedecode(DecoderClient &client, Path path_fs)
-{
-	auto *wpc = WavpackOpenInput(path_fs,
-				     OPEN_DSD_FLAG | OPEN_NORMALIZE | OPEN_WVC,
-				     0);
-	AtScopeExit(wpc) {
-		WavpackCloseFile(wpc);
-	};
-
-	wavpack_decode(client, nullptr, wpc, true);
-}
-
 static void
 Scan(WavpackContext *wpc,TagHandler &handler) noexcept
 {
@@ -531,7 +515,6 @@ static constexpr const char *wavpack_mime_types[] = {
 constexpr DecoderPlugin wavpack_decoder_plugin{
 	.name = "wavpack",
 	.stream_decode = wavpack_streamdecode,
-	.file_decode = wavpack_filedecode,
 	.scan_file = wavpack_scan_file,
 	.scan_stream = wavpack_scan_stream,
 	.suffixes = wavpack_suffixes,
