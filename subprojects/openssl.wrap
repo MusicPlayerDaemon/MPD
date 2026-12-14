@@ -1,14 +1,14 @@
 [wrap-file]
-directory = openssl-3.5.9
-source_url = https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz
-source_filename = openssl-3.5.9.tar.gz
-source_hash = 603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
-source_fallback_url = https://wrapdb.mesonbuild.com/v2/openssl_3.5.9-3/get_source/openssl-3.5.9.tar.gz
-patch_filename = openssl_3.5.9-3_patch.zip
-patch_url = https://wrapdb.mesonbuild.com/v2/openssl_3.5.9-3/get_patch
-patch_fallback_url = https://github.com/mesonbuild/wrapdb/releases/download/openssl_3.5.9-3/openssl_3.5.9-3_patch.zip
-patch_hash = bcc897fa68834f391553b7bf5fd19fd5ba7b37a33188b8794abfbea992489cd2
-wrapdb_version = 3.5.9-3
+directory = openssl-3.5.10
+source_url = https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+source_filename = openssl-3.5.10.tar.gz
+source_hash = 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+source_fallback_url = https://wrapdb.mesonbuild.com/v2/openssl_3.5.10-1/get_source/openssl-3.5.10.tar.gz
+patch_filename = openssl_3.5.10-1_patch.zip
+patch_url = https://wrapdb.mesonbuild.com/v2/openssl_3.5.10-1/get_patch
+patch_fallback_url = https://github.com/mesonbuild/wrapdb/releases/download/openssl_3.5.10-1/openssl_3.5.10-1_patch.zip
+patch_hash = 83adc057b0bcf7a6812cc79ba15914f3470758fbfd79b4dcbcb13930f7328b5d
+wrapdb_version = 3.5.10-1
 
 [provide]
 dependency_names = libcrypto, libssl, openssl
