@@ -608,8 +608,17 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 	DecoderCommand cmd = client.GetCommand();
 	while (cmd != DecoderCommand::STOP) {
 		if (cmd == DecoderCommand::SEEK) {
+			/* with AVSEEK_FLAG_ANY, some demuxers
+			   (e.g. Matroska) seek to the first packet
+			   after the seek time stamp despite
+			   AVSEEK_FLAG_BACKWARD; seek a bit earlier, the
+			   rest is skipped (see "min_frame") */
+			static constexpr SongTime margin = SongTime::FromS(1U);
+			const auto seek_time = client.GetSeekTime();
 			int64_t where =
-				ToFfmpegTime(client.GetSeekTime(),
+				ToFfmpegTime(seek_time > margin
+					     ? seek_time - margin
+					     : SongTime::zero(),
 					     av_stream.time_base) +
 				start_time_fallback(av_stream);
 
