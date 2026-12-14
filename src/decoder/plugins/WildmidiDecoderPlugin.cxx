@@ -126,6 +126,26 @@ wildmidi_file_decode(DecoderClient &client, Path path_fs)
 	WildmidiDecode(client, wm);
 }
 
+static midi *
+WildmidiOpenBuffer(std::span<const std::byte> src) noexcept
+{
+	/* const_cast for libwildmidi < 0.4 */
+	return WildMidi_OpenBuffer(const_cast<uint8_t *>(reinterpret_cast<const uint8_t *>(src.data())),
+				   src.size());
+}
+
+static void
+wildmidi_memory_decode(DecoderClient &client, std::span<const std::byte> src)
+{
+	midi *wm = WildmidiOpenBuffer(src);
+	if (wm == nullptr)
+		return;
+
+	AtScopeExit(wm) { WildMidi_Close(wm); };
+
+	WildmidiDecode(client, wm);
+}
+
 static bool
 WildmidiScan(midi *wm, TagHandler &handler) noexcept
 {
@@ -155,6 +175,18 @@ wildmidi_scan_file(Path path_fs, TagHandler &handler) noexcept
 	return WildmidiScan(wm, handler);
 }
 
+static bool
+wildmidi_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
+{
+	midi *wm = WildmidiOpenBuffer(src);
+	if (wm == nullptr)
+		return false;
+
+	AtScopeExit(wm) { WildMidi_Close(wm); };
+
+	return WildmidiScan(wm, handler);
+}
+
 static constexpr const char *wildmidi_suffixes[] = {
 	"mid",
 	nullptr
@@ -165,6 +197,8 @@ constexpr DecoderPlugin wildmidi_decoder_plugin{
 	.init = wildmidi_init,
 	.finish = wildmidi_finish,
 	.file_decode = wildmidi_file_decode,
+	.memory_decode = wildmidi_memory_decode,
 	.scan_file = wildmidi_scan_file,
+	.scan_memory = wildmidi_scan_memory,
 	.suffixes = wildmidi_suffixes,
 };
