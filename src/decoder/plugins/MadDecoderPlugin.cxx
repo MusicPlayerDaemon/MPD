@@ -145,6 +145,11 @@ class MadDecoder {
 	enum mad_layer layer = mad_layer(0);
 
 	/**
+	 * The sample rate of the first frame; only valid if #layer is set.
+	 */
+	unsigned sample_rate;
+
+	/**
 	 * The number of channels announced to the #DecoderClient.
 	 */
 	unsigned channels;
@@ -415,8 +420,12 @@ MadDecoder::DecodeNextFrame(bool skip, Tag *tag) noexcept
 		}
 
 		layer = new_layer;
+		sample_rate = frame.header.samplerate;
 	} else if (new_layer != layer) {
 		/* Don't decode frames with a different layer than the first */
+		return MadDecoderAction::CONT;
+	} else if (frame.header.samplerate != sample_rate) {
+		/* the sample rate cannot change within a song */
 		return MadDecoderAction::CONT;
 	}
 
