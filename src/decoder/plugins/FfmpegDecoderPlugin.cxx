@@ -98,10 +98,17 @@ FfmpegOpenInput(AVIOContext *pb,
 	return context;
 }
 
+static std::set<std::string, std::less<>>
+ffmpeg_suffixes() noexcept;
+
 static bool
 ffmpeg_init(const ConfigBlock &block)
 {
 	FfmpegInit();
+
+	/* fill the cache now, before other threads may call
+	   ffmpeg_suffixes() concurrently */
+	ffmpeg_suffixes();
 
 	static constexpr const char *option_names[] = {
 		"probesize",
@@ -207,14 +214,14 @@ start_time_fallback(const AVStream &stream)
 }
 
 /**
- * Convert AVPacket::pts to a stream-relative time stamp (still in
- * AVStream::time_base units).  Returns a negative value on error.
+ * Convert a time stamp (e.g. AVPacket::pts) to a stream-relative
+ * time stamp (still in AVStream::time_base units).  Returns a
+ * negative value on error.
  */
 [[gnu::pure]]
 static int64_t
-StreamRelativePts(const AVPacket &packet, const AVStream &stream) noexcept
+StreamRelativePts(int64_t pts, const AVStream &stream) noexcept
 {
-	auto pts = packet.pts;
 	if (pts < 0 || pts == int64_t(AV_NOPTS_VALUE))
 		return -1;
 
@@ -238,11 +245,15 @@ PtsToPcmFrame(uint64_t pts, const AVStream &stream,
  * Invoke DecoderClient::SubmitAudio() with the contents of an
  * #AVFrame.
  */
+/**
+ * @param min_frame skip all data before this PCM frame number (after
+ * seeking); reset to zero once that position has been reached
+ */
 static DecoderCommand
 FfmpegSendFrame(DecoderClient &client, InputStream *is,
-		AVCodecContext &codec_context,
+		AVCodecContext &codec_context, const AVStream &stream,
 		const AVFrame &frame, const AudioFormat &audio_format,
-		size_t &skip_bytes,
+		uint64_t &min_frame,
 		FfmpegBuffer &buffer)
 {
 	const unsigned channels = frame.ch_layout.nb_channels;
@@ -258,14 +269,25 @@ FfmpegSendFrame(DecoderClient &client, InputStream *is,
 
 	auto output_buffer = Ffmpeg::InterleaveFrame(frame, buffer);
 
-	if (skip_bytes > 0) {
-		if (skip_bytes >= output_buffer.size()) {
-			skip_bytes -= output_buffer.size();
-			return DecoderCommand::NONE;
+	if (min_frame > 0) {
+		if (const auto pts = StreamRelativePts(frame.best_effort_timestamp,
+						       stream);
+		    pts >= 0) {
+			const auto cur_frame = PtsToPcmFrame(pts, stream,
+							     codec_context);
+			if (cur_frame < min_frame) {
+				const std::size_t skip_bytes =
+					audio_format.GetFrameSize() * (min_frame - cur_frame);
+				if (skip_bytes >= output_buffer.size())
+					/* this frame is completely
+					   before the seek position */
+					return DecoderCommand::NONE;
+
+				output_buffer = output_buffer.subspan(skip_bytes);
+			}
 		}
 
-		output_buffer = output_buffer.subspan(skip_bytes);
-		skip_bytes = 0;
+		min_frame = 0;
 	}
 
 	return client.SubmitAudio(is, output_buffer,
@@ -274,9 +296,9 @@ FfmpegSendFrame(DecoderClient &client, InputStream *is,
 
 static DecoderCommand
 FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
-		    AVCodecContext &codec_context,
+		    AVCodecContext &codec_context, const AVStream &stream,
 		    AVFrame &frame, const AudioFormat &audio_format,
-		    size_t &skip_bytes,
+		    uint64_t &min_frame,
 		    FfmpegBuffer &buffer,
 		    bool &eof)
 {
@@ -286,9 +308,9 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 		int err = avcodec_receive_frame(&codec_context, &frame);
 		switch (err) {
 		case 0:
-			cmd = FfmpegSendFrame(client, is, codec_context,
+			cmd = FfmpegSendFrame(client, is, codec_context, stream,
 					      frame, audio_format,
-					      skip_bytes, buffer);
+					      min_frame, buffer);
 			if (cmd != DecoderCommand::NONE)
 				return cmd;
 
@@ -306,7 +328,10 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 			FmtWarning(ffmpeg_domain,
 				   "avcodec_receive_frame() failed: {}",
 				   FfmpegErrorString{err}.c_str());
-			return DecoderCommand::STOP;
+
+			/* skip the broken frame and continue with the
+			   next packet */
+			return DecoderCommand::NONE;
 		}
 	}
 }
@@ -316,8 +341,8 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
  * API.
  *
  * @param min_frame skip all data before this PCM frame number; this
- * is used after seeking to skip data in an AVPacket until the exact
- * desired time stamp has been reached
+ * is used after seeking to skip decoded data until the exact desired
+ * time stamp has been reached
  */
 static DecoderCommand
 ffmpeg_send_packet(DecoderClient &client, InputStream *is,
@@ -325,19 +350,12 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 		   AVCodecContext &codec_context,
 		   const AVStream &stream,
 		   AVFrame &frame,
-		   uint64_t min_frame, const AudioFormat &audio_format,
+		   uint64_t &min_frame, const AudioFormat &audio_format,
 		   FfmpegBuffer &buffer)
 {
-	size_t skip_bytes = 0;
-
-	const auto pts = StreamRelativePts(packet, stream);
-	if (pts >= 0) {
-		if (min_frame > 0) {
-			auto cur_frame = PtsToPcmFrame(pts, stream,
-						       codec_context);
-			if (cur_frame < min_frame)
-				skip_bytes = audio_format.GetFrameSize() * (min_frame - cur_frame);
-		} else
+	if (min_frame == 0) {
+		const auto pts = StreamRelativePts(packet.pts, stream);
+		if (pts >= 0)
 			client.SubmitTimestamp(FfmpegTimeToDouble(pts,
 								  stream.time_base));
 	}
@@ -360,9 +378,9 @@ ffmpeg_send_packet(DecoderClient &client, InputStream *is,
 		return DecoderCommand::NONE;
 	}
 
-	auto cmd = FfmpegReceiveFrames(client, is, codec_context,
+	auto cmd = FfmpegReceiveFrames(client, is, codec_context, stream,
 				       frame, audio_format,
-				       skip_bytes, buffer, eof);
+				       min_frame, buffer, eof);
 
 	if (eof)
 		cmd = DecoderCommand::STOP;
@@ -635,8 +653,17 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 	DecoderCommand cmd = client.GetCommand();
 	while (cmd != DecoderCommand::STOP) {
 		if (cmd == DecoderCommand::SEEK) {
+			/* with AVSEEK_FLAG_ANY, some demuxers
+			   (e.g. Matroska) seek to the first packet
+			   after the seek time stamp despite
+			   AVSEEK_FLAG_BACKWARD; seek a bit earlier, the
+			   rest is skipped (see "min_frame") */
+			static constexpr SongTime margin = SongTime::FromS(1U);
+			const auto seek_time = client.GetSeekTime();
 			int64_t where =
-				ToFfmpegTime(client.GetSeekTime(),
+				ToFfmpegTime(seek_time > margin
+					     ? seek_time - margin
+					     : SongTime::zero(),
 					     av_stream.time_base) +
 				start_time_fallback(av_stream);
 
@@ -659,12 +686,11 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 			/* end of file: flush the decoder, which may
 			   still have buffered frames */
 			if (avcodec_send_packet(&*codec_context, nullptr) == 0) {
-				size_t skip_bytes = 0;
 				bool eof = false;
 				FfmpegReceiveFrames(client, input, *codec_context,
-						    *frame,
+						    av_stream, *frame,
 						    audio_format,
-						    skip_bytes, interleaved_buffer,
+						    min_frame, interleaved_buffer,
 						    eof);
 			}
 
@@ -685,7 +711,6 @@ FfmpegDecode(DecoderClient &client, InputStream *input,
 						 *frame,
 						 min_frame, audio_format,
 						 interleaved_buffer);
-			min_frame = 0;
 		} else
 			cmd = client.GetCommand();
 	}

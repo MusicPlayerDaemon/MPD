@@ -5,11 +5,33 @@
 #define MPD_ARCHIVE_FILE_HXX
 
 #include "input/Ptr.hxx"
+#include "fs/Path.hxx"
+#include "fs/Traits.hxx"
 #include "thread/Mutex.hxx"
+
+#include <string>
 
 class ArchiveVisitor;
 
 class ArchiveFile {
+	/**
+	 * The path of the archive file (UTF-8).
+	 */
+	const std::string path_utf8;
+
+protected:
+	explicit ArchiveFile(Path path) noexcept
+		:path_utf8(path.ToUTF8()) {}
+
+	/**
+	 * Build the absolute URI of a file inside this archive,
+	 * which can be passed to InputStream::Open() to reopen it.
+	 */
+	[[gnu::pure]]
+	std::string GetEntryUri(const char *path) const noexcept {
+		return PathTraitsUTF8::Build(path_utf8, path);
+	}
+
 public:
 	virtual ~ArchiveFile() noexcept = default;
 

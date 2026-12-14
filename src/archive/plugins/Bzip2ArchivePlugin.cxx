@@ -26,7 +26,8 @@ class Bzip2ArchiveFile final : public ArchiveFile {
 
 public:
 	Bzip2ArchiveFile(Path path, InputStreamPtr &&_is)
-		:name(NarrowPath(path.GetBase())),
+		:ArchiveFile(path),
+		 name(NarrowPath(path.GetBase())),
 		 istream(std::move(_is)) {
 		// remove .bz2 suffix
 		const size_t len = name.length();
@@ -60,7 +61,7 @@ class Bzip2InputStream final : public InputStream {
 
 public:
 	Bzip2InputStream(std::shared_ptr<InputStream> _input,
-			 const char *uri,
+			 std::string &&uri,
 			 Mutex &mutex);
 	~Bzip2InputStream() noexcept override;
 
@@ -95,9 +96,9 @@ bz2_open(Path pathname)
 /* single archive handling */
 
 Bzip2InputStream::Bzip2InputStream(std::shared_ptr<InputStream> _input,
-				   const char *_uri,
+				   std::string &&_uri,
 				   Mutex &_mutex)
-	:InputStream(_uri, _mutex),
+	:InputStream(std::move(_uri), _mutex),
 	 input(std::move(_input))
 {
 	bzstream.next_in = (char *)buffer;
@@ -118,7 +119,8 @@ InputStreamPtr
 Bzip2ArchiveFile::OpenStream(const char *path,
 			     Mutex &mutex)
 {
-	return std::make_unique<Bzip2InputStream>(istream, path, mutex);
+	return std::make_unique<Bzip2InputStream>(istream, GetEntryUri(path),
+						  mutex);
 }
 
 inline bool

@@ -7,16 +7,16 @@
 #include "pcm/CheckAudioFormat.hxx"
 #include "pcm/Features.h" // for ENABLE_DSD
 #include "tag/Handler.hxx"
-#include "fs/NarrowPath.hxx"
-#include "fs/Path.hxx"
-#include "lib/fmt/PathFormatter.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "util/ScopeExit.hxx"
 
 #include <wavpack/wavpack.h>
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <cassert>
+#include <cmath> // for std::lround()
 #include <cstdlib>
 #include <iterator>
 #include <memory>
@@ -30,20 +30,6 @@ static constexpr int OPEN_DSD_FLAG = OPEN_DSD_NATIVE;
 #else
 static constexpr int OPEN_DSD_FLAG = OPEN_DSD_AS_PCM;
 #endif
-
-static WavpackContext *
-WavpackOpenInput(Path path, int flags, int norm_offset)
-{
-	char error[ERRORLEN];
-	auto np = NarrowPath(path);
-	auto wpc = WavpackOpenFileInput(np, error,
-					flags, norm_offset);
-	if (wpc == nullptr)
-		throw FmtRuntimeError("failed to open WavPack file {:?}: {}",
-				      path, error);
-
-	return wpc;
-}
 
 static WavpackContext *
 WavpackOpenInput(const WavpackStreamReader64 &reader, void *wv_id, void *wvc_id,
@@ -167,7 +153,8 @@ CheckAudioFormat(WavpackContext *wpc)
  * Requires an already opened WavpackContext.
  */
 static void
-wavpack_decode(DecoderClient &client, WavpackContext *wpc, bool can_seek)
+wavpack_decode(DecoderClient &client, InputStream *is,
+	       WavpackContext *wpc, bool can_seek)
 {
 	const auto audio_format = CheckAudioFormat(wpc);
 
@@ -220,7 +207,7 @@ wavpack_decode(DecoderClient &client, WavpackContext *wpc, bool can_seek)
 		int bitrate = std::lround(WavpackGetInstantBitrate(wpc) / 1000);
 		format_samples(buffer, n_frames * audio_format.channels);
 
-		cmd = client.SubmitAudio(nullptr,
+		cmd = client.SubmitAudio(is,
 					 {
 						 (const std::byte *)buffer,
 						 n_frames * output_frame_size,
@@ -247,10 +234,15 @@ struct WavpackInput {
 	int32_t ReadBytes(std::span<std::byte> dest) noexcept;
 
 	[[nodiscard]] InputStream::offset_type GetPos() const noexcept {
-		return is.GetOffset();
+		/* the pushed-back byte has already been read from
+		   the InputStream */
+		return is.GetOffset() - (last_byte != EOF);
 	}
 
 	int SetPosAbs(InputStream::offset_type pos) noexcept {
+		/* like fseek(), discard the pushed-back byte */
+		last_byte = EOF;
+
 		try {
 			is.LockSeek(pos);
 			return 0;
@@ -266,7 +258,7 @@ struct WavpackInput {
 			break;
 
 		case SEEK_CUR:
-			offset += is.GetOffset();
+			offset += GetPos();
 			break;
 
 		case SEEK_END:
@@ -323,6 +315,9 @@ wavpack_input_read_bytes(void *id, void *data, int32_t bcount) noexcept
 int32_t
 WavpackInput::ReadBytes(std::span<std::byte> dest) noexcept
 {
+	if (dest.empty())
+		return 0;
+
 	int32_t i = 0;
 
 	if (last_byte != EOF) {
@@ -434,23 +429,7 @@ wavpack_streamdecode(DecoderClient &client, InputStream &is)
 		WavpackCloseFile(wpc);
 	};
 
-	wavpack_decode(client, wpc, can_seek);
-}
-
-/*
- * Decodes a file.
- */
-static void
-wavpack_filedecode(DecoderClient &client, Path path_fs)
-{
-	auto *wpc = WavpackOpenInput(path_fs,
-				     OPEN_DSD_FLAG | OPEN_NORMALIZE | OPEN_WVC,
-				     0);
-	AtScopeExit(wpc) {
-		WavpackCloseFile(wpc);
-	};
-
-	wavpack_decode(client, wpc, true);
+	wavpack_decode(client, &is, wpc, can_seek);
 }
 
 static void
@@ -464,28 +443,6 @@ Scan(WavpackContext *wpc,TagHandler &handler) noexcept
 	const auto duration = GetDuration(wpc);
 	if (!duration.IsNegative())
 		handler.OnDuration(SongTime(duration));
-}
-
-/*
- * Reads metainfo from the specified file.
- */
-static bool
-wavpack_scan_file(Path path_fs, TagHandler &handler) noexcept
-{
-	WavpackContext *wpc;
-
-	try {
-		wpc = WavpackOpenInput(path_fs, OPEN_DSD_FLAG, 0);
-	} catch (...) {
-		return false;
-	}
-
-	AtScopeExit(wpc) {
-		WavpackCloseFile(wpc);
-	};
-
-	Scan(wpc, handler);
-	return true;
 }
 
 static bool
@@ -522,8 +479,6 @@ static constexpr const char *wavpack_mime_types[] = {
 constexpr DecoderPlugin wavpack_decoder_plugin{
 	.name = "wavpack",
 	.stream_decode = wavpack_streamdecode,
-	.file_decode = wavpack_filedecode,
-	.scan_file = wavpack_scan_file,
 	.scan_stream = wavpack_scan_stream,
 	.suffixes = wavpack_suffixes,
 	.mime_types = wavpack_mime_types,

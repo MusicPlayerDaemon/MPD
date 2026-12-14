@@ -68,7 +68,7 @@ protected:
 	 * the underlying stream has returned, which may have modified these
 	 * attributes.
 	 */
-	void CopyAttributes();
+	void CopyAttributes() noexcept;
 
 	/* virtual methods from class InputStreamHandler */
 	void OnInputStreamReady() noexcept override {

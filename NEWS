@@ -22,7 +22,12 @@ ver 0.26 (not yet released)
 * require FFmpeg 7.1
 
 ver 0.25.3 (not yet released)
+* archive
+  - use absolute URIs for files inside archives (fixes WavPack correction files)
 * decoder
+  - ffmpeg: skip broken frames instead of stopping playback
+  - ffmpeg: fix data race on the suffix list
+  - ffmpeg: fix inaccurate seeking in Ogg and Matroska files
   - mad: apply negative ReplayGain from the LAME tag
   - mad: parse the LAME tag of files encoded by FFmpeg (gapless playback)
   - mad: fix skipping ID3 tags larger than 16 kB if libid3tag is disabled
@@ -31,6 +36,8 @@ ver 0.25.3 (not yet released)
   - mad: drop the encoder delay of non-seekable streams
   - mpg123: fix stop after a change of the sample rate or channel count
   - mpg123: fix truncated end of songs
+  - wavpack: fix playback of files inside archives
+  - wavpack: pass tags from remote streams (e.g. ICY) to MPD
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
