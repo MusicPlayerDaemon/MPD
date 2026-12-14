@@ -7,16 +7,16 @@
 #include "pcm/CheckAudioFormat.hxx"
 #include "pcm/Features.h" // for ENABLE_DSD
 #include "tag/Handler.hxx"
-#include "fs/NarrowPath.hxx"
-#include "fs/Path.hxx"
-#include "lib/fmt/PathFormatter.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "util/ScopeExit.hxx"
 
 #include <wavpack/wavpack.h>
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <cassert>
+#include <cmath> // for std::lround()
 #include <cstdlib>
 #include <iterator>
 #include <memory>
@@ -30,20 +30,6 @@ static constexpr int OPEN_DSD_FLAG = OPEN_DSD_NATIVE;
 #else
 static constexpr int OPEN_DSD_FLAG = OPEN_DSD_AS_PCM;
 #endif
-
-static WavpackContext *
-WavpackOpenInput(Path path, int flags, int norm_offset)
-{
-	char error[ERRORLEN];
-	auto np = NarrowPath(path);
-	auto wpc = WavpackOpenFileInput(np, error,
-					flags, norm_offset);
-	if (wpc == nullptr)
-		throw FmtRuntimeError("failed to open WavPack file {:?}: {}",
-				      path, error);
-
-	return wpc;
-}
 
 static WavpackContext *
 WavpackOpenInput(const WavpackStreamReader64 &reader, void *wv_id, void *wvc_id,
@@ -459,28 +445,6 @@ Scan(WavpackContext *wpc,TagHandler &handler) noexcept
 		handler.OnDuration(SongTime(duration));
 }
 
-/*
- * Reads metainfo from the specified file.
- */
-static bool
-wavpack_scan_file(Path path_fs, TagHandler &handler) noexcept
-{
-	WavpackContext *wpc;
-
-	try {
-		wpc = WavpackOpenInput(path_fs, OPEN_DSD_FLAG, 0);
-	} catch (...) {
-		return false;
-	}
-
-	AtScopeExit(wpc) {
-		WavpackCloseFile(wpc);
-	};
-
-	Scan(wpc, handler);
-	return true;
-}
-
 static bool
 wavpack_scan_stream(InputStream &is, TagHandler &handler)
 {
@@ -515,7 +479,6 @@ static constexpr const char *wavpack_mime_types[] = {
 constexpr DecoderPlugin wavpack_decoder_plugin{
 	.name = "wavpack",
 	.stream_decode = wavpack_streamdecode,
-	.scan_file = wavpack_scan_file,
 	.scan_stream = wavpack_scan_stream,
 	.suffixes = wavpack_suffixes,
 	.mime_types = wavpack_mime_types,
