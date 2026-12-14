@@ -3,11 +3,8 @@
 
 #include "OpenmptDecoderPlugin.hxx"
 #include "../DecoderAPI.hxx"
-#include "input/InputStream.hxx"
 #include "tag/Handler.hxx"
 #include "tag/Type.hxx"
-#include "util/AllocatedArray.hxx"
-#include "util/Domain.hxx"
 #include "util/StringStrip.hxx"
 #include "Log.hxx"
 
@@ -16,8 +13,6 @@
 #include <algorithm>
 #include <cassert>
 #include <optional>
-
-static constexpr Domain openmpt_domain("openmpt");
 
 static constexpr size_t OPENMPT_FRAME_SIZE = 4096;
 static constexpr int32_t OPENMPT_SAMPLE_RATE = 48000;
@@ -63,19 +58,13 @@ GetDuration(double pass_duration) noexcept
 }
 
 static void
-mod_decode(DecoderClient &client, InputStream &is)
+mod_decode(DecoderClient &client, std::span<const std::byte> src)
 {
 	int ret;
 
-	const auto buffer = decoder_read_all(openmpt_domain, &client, is);
-	if (buffer == nullptr) {
-		LogWarning(openmpt_domain, "could not load stream");
-		return;
-	}
-
 	std::optional<openmpt::module> m;
 	try {
-		m.emplace(buffer.data(), buffer.size());
+		m.emplace(src.data(), src.size());
 	} catch (...) {
 		/* not a module supported by libopenmpt; let other
 		   plugins try */
@@ -151,15 +140,9 @@ ScanTag(TagHandler &handler, TagType type, std::string_view value) noexcept
 }
 
 static bool
-openmpt_scan_stream(InputStream &is, TagHandler &handler) noexcept
+openmpt_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
 try {
-	const auto buffer = decoder_read_all(openmpt_domain, nullptr, is);
-	if (buffer == nullptr) {
-		LogWarning(openmpt_domain, "could not load stream");
-		return false;
-	}
-
-	openmpt::module mod(buffer.data(), buffer.size());
+	openmpt::module mod(src.data(), src.size());
 
 	if (const auto duration = GetDuration(mod.get_duration_seconds());
 	    !duration.IsNegative())
@@ -195,7 +178,7 @@ static constexpr const char *mod_suffixes[] = {
 constexpr DecoderPlugin openmpt_decoder_plugin{
 	.name = "openmpt",
 	.init = openmpt_decoder_init,
-	.stream_decode = mod_decode,
-	.scan_stream = openmpt_scan_stream,
+	.memory_decode = mod_decode,
+	.scan_memory = openmpt_scan_memory,
 	.suffixes = mod_suffixes,
 };
