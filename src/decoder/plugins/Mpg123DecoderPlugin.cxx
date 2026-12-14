@@ -414,12 +414,12 @@ Decode(DecoderClient &client, InputStream *is,
 
 		unsigned char buffer[8_KiB];
 		size_t nbytes;
-		if (int error = mpg123_read(&handle, buffer, sizeof(buffer), &nbytes);
-		    error != MPG123_OK && error != MPG123_NEW_FORMAT) {
-			if (error != MPG123_DONE)
-				FmtWarning(mpg123_domain,
-					   "mpg123_read() failed: {}",
-					   mpg123_plain_strerror(error));
+		const int error = mpg123_read(&handle, buffer, sizeof(buffer), &nbytes);
+		if (error != MPG123_OK && error != MPG123_NEW_FORMAT &&
+		    error != MPG123_DONE) {
+			FmtWarning(mpg123_domain,
+				   "mpg123_read() failed: {}",
+				   mpg123_plain_strerror(error));
 			break;
 		}
 
@@ -448,7 +448,9 @@ Decode(DecoderClient &client, InputStream *is,
 			}
 
 			cmd = DecoderCommand::NONE;
-		}
+		} else if (error == MPG123_DONE)
+			/* the last chunk was submitted */
+			break;
 	} while (cmd == DecoderCommand::NONE);
 }
 
