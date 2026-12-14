@@ -490,28 +490,6 @@ mpd_mpg123_stream_decode(DecoderClient &client, InputStream &is)
 	Decode(client, &is, *handle, is.IsSeekable());
 }
 
-static void
-mpd_mpg123_file_decode(DecoderClient &client, Path path_fs)
-{
-	/* open the file */
-
-	int error;
-	mpg123_handle *const handle = mpg123_new(nullptr, &error);
-	if (handle == nullptr) {
-		FmtError(mpg123_domain,
-			 "mpg123_new() failed: {}",
-			 mpg123_plain_strerror(error));
-		return;
-	}
-
-	AtScopeExit(handle) { mpg123_delete(handle); };
-
-	if (!mpd_mpg123_open(handle, path_fs))
-		return;
-
-	Decode(client, nullptr, *handle, true);
-}
-
 static bool
 Scan(mpg123_handle &handle, TagHandler &handler) noexcept
 {
@@ -607,7 +585,6 @@ constexpr DecoderPlugin mpg123_decoder_plugin{
 	.init = mpd_mpg123_init,
 	.finish = mpd_mpg123_finish,
 	.stream_decode = mpd_mpg123_stream_decode,
-	.file_decode = mpd_mpg123_file_decode,
 	.scan_file = mpd_mpg123_scan_file,
 	.scan_stream = mpd_mpg123_scan_stream,
 	.suffixes = mpg123_suffixes,
