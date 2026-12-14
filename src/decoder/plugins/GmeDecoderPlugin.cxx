@@ -140,17 +140,8 @@ LoadGmeAndM3u(const GmeContainerPath& container) {
 
 
 static void
-gme_file_decode(DecoderClient &client, Path path_fs)
+GmeDecode(DecoderClient &client, Music_Emu *emu, unsigned track)
 {
-	const auto container = ParseContainerPath(path_fs);
-
-	Music_Emu *emu = LoadGmeAndM3u(container);
-	if(emu == nullptr) {
-		return;
-	}
-
-	AtScopeExit(emu) { gme_delete(emu); };
-
 	FmtDebug(gme_domain, "emulator type {:?}",
 		 gme_type_system(gme_type(emu)));
 
@@ -158,7 +149,7 @@ gme_file_decode(DecoderClient &client, Path path_fs)
 		gme_enable_accuracy(emu, gme_accuracy);
 
 	gme_info_t *ti;
-	const char *gme_err = gme_track_info(emu, &ti, container.track);
+	const char *gme_err = gme_track_info(emu, &ti, track);
 	if (gme_err != nullptr) {
 		LogWarning(gme_domain, gme_err);
 		return;
@@ -185,7 +176,7 @@ gme_file_decode(DecoderClient &client, Path path_fs)
 
 	client.Ready(audio_format, true, song_len);
 
-	gme_err = gme_start_track(emu, container.track);
+	gme_err = gme_start_track(emu, track);
 	if (gme_err != nullptr)
 		LogWarning(gme_domain, gme_err);
 
@@ -219,6 +210,21 @@ gme_file_decode(DecoderClient &client, Path path_fs)
 		if (gme_track_ended(emu))
 			break;
 	} while (cmd != DecoderCommand::STOP);
+}
+
+static void
+gme_file_decode(DecoderClient &client, Path path_fs)
+{
+	const auto container = ParseContainerPath(path_fs);
+
+	Music_Emu *emu = LoadGmeAndM3u(container);
+	if(emu == nullptr) {
+		return;
+	}
+
+	AtScopeExit(emu) { gme_delete(emu); };
+
+	GmeDecode(client, emu, container.track);
 }
 
 static void
