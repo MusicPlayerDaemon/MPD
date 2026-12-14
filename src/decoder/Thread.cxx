@@ -91,10 +91,9 @@ DecoderUriDecode(const DecoderPlugin &plugin,
 		const ScopeUnlock unlock(bridge.dc.mutex);
 
 		FmtThreadName("decoder:{}", plugin.name);
+		AtScopeExit() { SetThreadName("decoder"); };
 
 		plugin.UriDecode(bridge, std::string{uri}.c_str());
-
-		SetThreadName("decoder");
 	}
 
 	assert(bridge.dc.state == DecoderState::START ||
@@ -137,10 +136,9 @@ decoder_stream_decode(const DecoderPlugin &plugin,
 		const ScopeUnlock unlock{lock};
 
 		FmtThreadName("decoder:{}", plugin.name);
+		AtScopeExit() { SetThreadName("decoder"); };
 
 		plugin.StreamDecode(bridge, input_stream);
-
-		SetThreadName("decoder");
 	}
 
 	assert(bridge.dc.state == DecoderState::START ||
@@ -176,10 +174,9 @@ decoder_file_decode(const DecoderPlugin &plugin,
 		const ScopeUnlock unlock(bridge.dc.mutex);
 
 		FmtThreadName("decoder:{}", plugin.name);
+		AtScopeExit() { SetThreadName("decoder"); };
 
 		plugin.FileDecode(bridge, path);
-
-		SetThreadName("decoder");
 	}
 
 	assert(bridge.dc.state == DecoderState::START ||
