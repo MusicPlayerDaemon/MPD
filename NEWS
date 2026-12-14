@@ -1,4 +1,6 @@
 ver 0.25.3 (not yet released)
+* archive
+  - use absolute URIs for files inside archives (fixes WavPack correction files)
 * decoder
   - ffmpeg: skip broken frames instead of stopping playback
   - ffmpeg: fix data race on the suffix list

@@ -45,8 +45,8 @@ class ZzipArchiveFile final : public ArchiveFile {
 
 public:
 	template<typename D>
-	explicit ZzipArchiveFile(D &&_dir) noexcept
-		:dir(std::forward<D>(_dir)) {}
+	ZzipArchiveFile(Path path, D &&_dir) noexcept
+		:ArchiveFile(path), dir(std::forward<D>(_dir)) {}
 
 	void Visit(ArchiveVisitor &visitor) override;
 
@@ -59,7 +59,8 @@ public:
 static std::unique_ptr<ArchiveFile>
 zzip_archive_open(Path pathname)
 {
-	return std::make_unique<ZzipArchiveFile>(std::make_shared<ZzipDir>(pathname));
+	return std::make_unique<ZzipArchiveFile>(pathname,
+						 std::make_shared<ZzipDir>(pathname));
 }
 
 inline void
@@ -83,10 +84,10 @@ class ZzipInputStream final : public InputStream {
 
 public:
 	template<typename D>
-	ZzipInputStream(D &&_dir, const char *_uri,
+	ZzipInputStream(D &&_dir, std::string &&_uri,
 			Mutex &_mutex,
 			ZZIP_FILE *_file)
-		:InputStream(_uri, _mutex),
+		:InputStream(std::move(_uri), _mutex),
 		 dir(std::forward<D>(_dir)), file(_file) {
 		//we are seekable (but its not recommendent to do so)
 		seekable = true;
@@ -131,7 +132,7 @@ ZzipArchiveFile::OpenStream(const char *pathname,
 		}
 	}
 
-	return std::make_unique<ZzipInputStream>(dir, pathname,
+	return std::make_unique<ZzipInputStream>(dir, GetEntryUri(pathname),
 						 mutex,
 						 _file);
 }

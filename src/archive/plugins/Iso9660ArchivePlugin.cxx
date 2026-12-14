@@ -53,8 +53,8 @@ class Iso9660ArchiveFile final : public ArchiveFile {
 	std::shared_ptr<Iso9660> iso;
 
 public:
-	explicit Iso9660ArchiveFile(std::shared_ptr<Iso9660> &&_iso)
-		:iso(std::move(_iso)) {}
+	Iso9660ArchiveFile(Path path, std::shared_ptr<Iso9660> &&_iso)
+		:ArchiveFile(path), iso(std::move(_iso)) {}
 
 	/**
 	 * @param capacity the path buffer size
@@ -158,7 +158,8 @@ Iso9660ArchiveFile::Visit(char *path, size_t length, size_t capacity,
 static std::unique_ptr<ArchiveFile>
 iso9660_archive_open(Path pathname)
 {
-	return std::make_unique<Iso9660ArchiveFile>(std::make_shared<Iso9660>(pathname));
+	return std::make_unique<Iso9660ArchiveFile>(pathname,
+						    std::make_shared<Iso9660>(pathname));
 }
 
 void
@@ -230,10 +231,10 @@ class Iso9660InputStream final : public InputStream {
 
 public:
 	Iso9660InputStream(std::shared_ptr<Iso9660> _iso,
-			   const char *_uri,
+			   std::string &&_uri,
 			   Mutex &_mutex,
 			   lsn_t _lsn, offset_type _size)
-		:InputStream(_uri, _mutex),
+		:InputStream(std::move(_uri), _mutex),
 		 iso(std::move(_iso)),
 		 lsn(_lsn)
 	{
@@ -270,7 +271,7 @@ Iso9660ArchiveFile::OpenStream(const char *pathname,
 	const offset_type size = statbuf->size;
 	free(statbuf);
 
-	return std::make_unique<Iso9660InputStream>(iso, pathname, mutex,
+	return std::make_unique<Iso9660InputStream>(iso, GetEntryUri(pathname), mutex,
 						    lsn, size);
 }
 
