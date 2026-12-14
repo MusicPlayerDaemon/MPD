@@ -83,20 +83,11 @@ wildmidi_output(DecoderClient &client, midi *wm)
 }
 
 static void
-wildmidi_file_decode(DecoderClient &client, Path path_fs)
+WildmidiDecode(DecoderClient &client, midi *wm)
 {
-	midi *wm;
-	const struct _WM_Info *info;
-
-	wm = WildMidi_Open(NarrowPath(path_fs));
-	if (wm == nullptr)
+	const struct _WM_Info *info = WildMidi_GetInfo(wm);
+	if (info == nullptr)
 		return;
-
-	info = WildMidi_GetInfo(wm);
-	if (info == nullptr) {
-		WildMidi_Close(wm);
-		return;
-	}
 
 	const auto duration =
 		SongTime::FromScale<uint64_t>(info->approx_total_samples,
@@ -121,8 +112,35 @@ wildmidi_file_decode(DecoderClient &client, Path path_fs)
 		}
 
 	} while (cmd == DecoderCommand::NONE);
+}
 
-	WildMidi_Close(wm);
+static void
+wildmidi_file_decode(DecoderClient &client, Path path_fs)
+{
+	midi *wm = WildMidi_Open(NarrowPath(path_fs));
+	if (wm == nullptr)
+		return;
+
+	AtScopeExit(wm) { WildMidi_Close(wm); };
+
+	WildmidiDecode(client, wm);
+}
+
+static bool
+WildmidiScan(midi *wm, TagHandler &handler) noexcept
+{
+	const struct _WM_Info *info = WildMidi_GetInfo(wm);
+	if (info == nullptr)
+		return false;
+
+	handler.OnAudioFormat(wildmidi_audio_format);
+
+	const auto duration =
+		SongTime::FromScale<uint64_t>(info->approx_total_samples,
+					      wildmidi_audio_format.sample_rate);
+	handler.OnDuration(duration);
+
+	return true;
 }
 
 static bool
@@ -132,22 +150,9 @@ wildmidi_scan_file(Path path_fs, TagHandler &handler) noexcept
 	if (wm == nullptr)
 		return false;
 
-	const struct _WM_Info *info = WildMidi_GetInfo(wm);
-	if (info == nullptr) {
-		WildMidi_Close(wm);
-		return false;
-	}
+	AtScopeExit(wm) { WildMidi_Close(wm); };
 
-	handler.OnAudioFormat(wildmidi_audio_format);
-
-	const auto duration =
-		SongTime::FromScale<uint64_t>(info->approx_total_samples,
-					      wildmidi_audio_format.sample_rate);
-	handler.OnDuration(duration);
-
-	WildMidi_Close(wm);
-
-	return true;
+	return WildmidiScan(wm, handler);
 }
 
 static constexpr const char *wildmidi_suffixes[] = {
