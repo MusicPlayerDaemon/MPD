@@ -555,27 +555,29 @@ parse_lame(struct lame *lame, struct mad_bitptr *ptr, int *bitlen) noexcept
 	/* This is technically incorrect, since the encoder might not be lame.
 	 * But there's no other way to determine if this is a lame tag, and we
 	 * wouldn't want to go reading a tag that's not there. */
-	if (!StringStartsWith(lame->encoder, "LAME"))
-		return false;
-
-	if (sscanf(lame->encoder+4, "%u.%u",
-	           &lame->version.major, &lame->version.minor) != 2)
-		return false;
-
-	FmtDebug(mad_domain, "detected LAME version {}.{} ({:?})",
-		 lame->version.major, lame->version.minor, lame->encoder);
-
-	/* The reference volume was changed from the 83dB used in the
-	 * ReplayGain spec to 89dB in lame 3.95.1.  Bump the gain for older
-	 * versions, since everyone else uses 89dB instead of 83dB.
-	 * Unfortunately, lame didn't differentiate between 3.95 and 3.95.1, so
-	 * it's impossible to make the proper adjustment for 3.95.
-	 * Fortunately, 3.95 was only out for about a day before 3.95.1 was
-	 * released. -- tmz */
 	int adj = 0;
-	if (lame->version.major < 3 ||
-	    (lame->version.major == 3 && lame->version.minor < 95))
-		adj = 6;
+	if (StringStartsWith(lame->encoder, "LAME")) {
+		if (sscanf(lame->encoder+4, "%u.%u",
+			   &lame->version.major, &lame->version.minor) != 2)
+			return false;
+
+		FmtDebug(mad_domain, "detected LAME version {}.{} ({:?})",
+			 lame->version.major, lame->version.minor, lame->encoder);
+
+		/* The reference volume was changed from the 83dB used in the
+		 * ReplayGain spec to 89dB in lame 3.95.1.  Bump the gain for older
+		 * versions, since everyone else uses 89dB instead of 83dB.
+		 * Unfortunately, lame didn't differentiate between 3.95 and 3.95.1, so
+		 * it's impossible to make the proper adjustment for 3.95.
+		 * Fortunately, 3.95 was only out for about a day before 3.95.1 was
+		 * released. -- tmz */
+		if (lame->version.major < 3 ||
+		    (lame->version.major == 3 && lame->version.minor < 95))
+			adj = 6;
+	} else if (!StringStartsWith(lame->encoder, "Lavf") &&
+		   !StringStartsWith(lame->encoder, "Lavc"))
+		/* not LAME and not FFmpeg */
+		return false;
 
 	mad_bit_skip(ptr, 16);
 
