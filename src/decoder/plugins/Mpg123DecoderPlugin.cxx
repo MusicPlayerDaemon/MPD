@@ -184,15 +184,25 @@ GetAudioFormat(mpg123_handle &handle, AudioFormat &audio_format)
 		return false;
 	}
 
-	if (encoding != MPG123_ENC_SIGNED_16) {
+	SampleFormat format;
+	switch (encoding) {
+	case MPG123_ENC_SIGNED_16:
+		format = SampleFormat::S16;
+		break;
+
+	case MPG123_ENC_FLOAT_32:
+		format = SampleFormat::FLOAT;
+		break;
+
+	default:
 		/* other formats not yet implemented */
 		FmtWarning(mpg123_domain,
-			   "expected MPG123_ENC_SIGNED_16, got {}",
+			   "unsupported encoding {:#x}",
 			   encoding);
 		return false;
 	}
 
-	audio_format = CheckAudioFormat(rate, SampleFormat::S16, channels);
+	audio_format = CheckAudioFormat(rate, format, channels);
 	return true;
 }
 
@@ -373,7 +383,9 @@ Decode(DecoderClient &client, InputStream *is,
 	mpg123_format_none(&handle);
 	mpg123_format(&handle, audio_format.sample_rate,
 		      audio_format.channels == 1 ? MPG123_MONO : MPG123_STEREO,
-		      MPG123_ENC_SIGNED_16);
+		      audio_format.format == SampleFormat::FLOAT
+		      ? MPG123_ENC_FLOAT_32
+		      : MPG123_ENC_SIGNED_16);
 
 	/* tell MPD core we're ready */
 
