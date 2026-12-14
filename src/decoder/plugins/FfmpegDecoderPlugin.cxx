@@ -307,11 +307,13 @@ FfmpegReceiveFrames(DecoderClient &client, InputStream *is,
 				char msg[256];
 				av_strerror(err, msg, sizeof(msg));
 				FmtWarning(ffmpeg_domain,
-					   "avcodec_send_packet() failed: {}",
+					   "avcodec_receive_frame() failed: {}",
 					   msg);
 			}
 
-			return DecoderCommand::STOP;
+			/* skip the broken frame and continue with the
+			   next packet */
+			return DecoderCommand::NONE;
 		}
 	}
 }

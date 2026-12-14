@@ -1,5 +1,6 @@
 ver 0.25.3 (not yet released)
 * decoder
+  - ffmpeg: skip broken frames instead of stopping playback
   - mad: apply negative ReplayGain from the LAME tag
   - mad: parse the LAME tag of files encoded by FFmpeg (gapless playback)
   - mad: fix skipping ID3 tags larger than 16 kB if libid3tag is disabled
