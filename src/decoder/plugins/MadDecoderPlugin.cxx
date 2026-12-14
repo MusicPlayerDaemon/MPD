@@ -27,6 +27,7 @@
 
 #include <algorithm> // for std::copy_n(), std::min()
 #include <cassert>
+#include <utility> // for std::exchange()
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -125,13 +126,18 @@ class MadDecoder {
 	size_t highest_frame = 0;
 	size_t max_frames = 0;
 	size_t current_frame = 0;
-	unsigned int drop_start_frames;
 	unsigned int drop_end_frames;
 	unsigned int drop_start_samples = 0;
 	unsigned int drop_end_samples = 0;
+
+	/**
+	 * The number of samples at the start which remain to be
+	 * dropped.
+	 */
+	unsigned skip_start_samples;
+
 	bool found_replay_gain = false;
 	bool found_first_frame = false;
-	bool decoded_first_frame = false;
 
 	/**
 	 * If this flag is true, then end-of-file was seen and a
@@ -876,15 +882,13 @@ MadDecoder::SynthAndSubmit() noexcept
 
 	if (!found_first_frame) {
 		unsigned int samples_per_frame = synth.pcm.length;
-		drop_start_frames = drop_start_samples / samples_per_frame;
 		drop_end_frames = drop_end_samples / samples_per_frame;
-		drop_start_samples = drop_start_samples % samples_per_frame;
 		drop_end_samples = drop_end_samples % samples_per_frame;
 		found_first_frame = true;
 	}
 
-	if (drop_start_frames > 0) {
-		drop_start_frames--;
+	if (skip_start_samples >= synth.pcm.length) {
+		skip_start_samples -= synth.pcm.length;
 		return DecoderCommand::NONE;
 	} else if ((drop_end_frames > 0) &&
 		   current_frame == max_frames - drop_end_frames) {
@@ -893,11 +897,7 @@ MadDecoder::SynthAndSubmit() noexcept
 		return DecoderCommand::STOP;
 	}
 
-	size_t i = 0;
-	if (!decoded_first_frame) {
-		i = drop_start_samples;
-		decoded_first_frame = true;
-	}
+	const size_t i = std::exchange(skip_start_samples, 0);
 
 	size_t pcm_length = synth.pcm.length;
 	if (drop_end_samples &&
@@ -907,13 +907,6 @@ MadDecoder::SynthAndSubmit() noexcept
 
 		pcm_length -= drop_end_samples;
 	}
-
-	if (i > pcm_length)
-		/* this frame is smaller than the first one (e.g. a
-		   switch from MPEG-1 to MPEG-2), therefore
-		   "drop_start_samples" (which was calculated from
-		   the first frame) is too large */
-		i = pcm_length;
 
 	auto cmd = SubmitPCM(i, pcm_length);
 	if (cmd != DecoderCommand::NONE)
@@ -1016,6 +1009,8 @@ MadDecoder::RunDecoder()
 	}
 
 	AllocateBuffers();
+
+	skip_start_samples = drop_start_samples;
 
 	channels = MAD_NCHANNELS(&frame.header);
 
