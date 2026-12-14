@@ -946,6 +946,11 @@ MadDecoder::HandleCurrentFrame() noexcept
 					Seek(frame_offsets[j]);
 					current_frame = j;
 					was_eof = false;
+
+					if (j == 0)
+						/* drop the encoder delay again */
+						skip_start_samples = drop_start_samples;
+
 					client->CommandFinished();
 				} catch (...) {
 					client->SeekError(std::current_exception());
