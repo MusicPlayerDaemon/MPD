@@ -94,10 +94,17 @@ FfmpegOpenInput(AVIOContext *pb,
 	return context;
 }
 
+static std::set<std::string, std::less<>>
+ffmpeg_suffixes() noexcept;
+
 static bool
 ffmpeg_init(const ConfigBlock &block)
 {
 	FfmpegInit();
+
+	/* fill the cache now, before other threads may call
+	   ffmpeg_suffixes() concurrently */
+	ffmpeg_suffixes();
 
 	static constexpr const char *option_names[] = {
 		"probesize",
