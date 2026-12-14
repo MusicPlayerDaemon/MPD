@@ -115,8 +115,7 @@ try {
 		success = partition.mixer_memento.LoadSoftwareVolumeState(line, partition.outputs) ||
 			audio_output_state_read(line, partition.outputs) ||
 			playlist_state_restore(config, line, file, song_loader,
-					       partition.playlist,
-					       partition.pc);
+					       partition);
 #ifdef ENABLE_DATABASE
 		success = success || storage_state_restore(line, file, partition.instance);
 #endif

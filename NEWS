@@ -20,6 +20,20 @@ ver 0.26 (not yet released)
 * split permission "output" from "admin"
 * require FFmpeg 7.1
 
+ver 0.25.3 (not yet released)
+* decoder
+  - mad: apply negative ReplayGain from the LAME tag
+  - mad: parse the LAME tag of files encoded by FFmpeg (gapless playback)
+  - mad: fix skipping ID3 tags larger than 16 kB if libid3tag is disabled
+  - mad: skip frames whose sample rate differs from the first one
+  - mad: drop the encoder delay again after seeking to the start
+  - mad: drop the encoder delay of non-seekable streams
+  - mpg123: fix stop after a change of the sample rate or channel count
+  - mpg123: fix truncated end of songs
+* state file
+  - save after changing options (e.g. "repeat")
+  - fix ReplayGain mode "auto" after restoring random mode
+
 ver 0.25.2 (2026/12/10)
 * protocol
   - reject out-of-range time arguments (e.g. "seek")

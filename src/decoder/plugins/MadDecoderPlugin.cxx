@@ -27,6 +27,7 @@
 
 #include <algorithm> // for std::copy_n(), std::min()
 #include <cassert>
+#include <utility> // for std::exchange()
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -125,13 +126,18 @@ class MadDecoder {
 	size_t highest_frame = 0;
 	size_t max_frames = 0;
 	size_t current_frame = 0;
-	unsigned int drop_start_frames;
 	unsigned int drop_end_frames;
 	unsigned int drop_start_samples = 0;
 	unsigned int drop_end_samples = 0;
+
+	/**
+	 * The number of samples at the start which remain to be
+	 * dropped.
+	 */
+	unsigned skip_start_samples;
+
 	bool found_replay_gain = false;
 	bool found_first_frame = false;
-	bool decoded_first_frame = false;
 
 	/**
 	 * If this flag is true, then end-of-file was seen and a
@@ -143,6 +149,11 @@ class MadDecoder {
 	DecoderClient *const client;
 	InputStream &input_stream;
 	enum mad_layer layer = mad_layer(0);
+
+	/**
+	 * The sample rate of the first frame; only valid if #layer is set.
+	 */
+	unsigned sample_rate;
 
 	/**
 	 * The number of channels announced to the #DecoderClient.
@@ -359,11 +370,14 @@ MadDecoder::ParseId3(size_t tagsize, Tag *mpd_tag) noexcept
 static signed long
 id3_tag_query(const void *p0, size_t length) noexcept
 {
-	const char *p = (const char *)p0;
+	const auto *p = (const unsigned char *)p0;
 
-	return length >= 10 && memcmp(p, "ID3", 3) == 0
-		? (p[8] << 7) + p[9] + 10
-		: 0;
+	if (length < 10 || memcmp(p, "ID3", 3) != 0)
+		return 0;
+
+	/* 28 bit "syncsafe" size plus header and optional footer */
+	return ((p[6] << 21) | (p[7] << 14) | (p[8] << 7) | p[9]) +
+		10 + (p[5] & 0x10 ? 10 : 0);
 }
 #endif /* !ENABLE_ID3TAG */
 
@@ -412,8 +426,12 @@ MadDecoder::DecodeNextFrame(bool skip, Tag *tag) noexcept
 		}
 
 		layer = new_layer;
+		sample_rate = frame.header.samplerate;
 	} else if (new_layer != layer) {
 		/* Don't decode frames with a different layer than the first */
+		return MadDecoderAction::CONT;
+	} else if (frame.header.samplerate != sample_rate) {
+		/* the sample rate cannot change within a song */
 		return MadDecoderAction::CONT;
 	}
 
@@ -555,27 +573,29 @@ parse_lame(struct lame *lame, struct mad_bitptr *ptr, int *bitlen) noexcept
 	/* This is technically incorrect, since the encoder might not be lame.
 	 * But there's no other way to determine if this is a lame tag, and we
 	 * wouldn't want to go reading a tag that's not there. */
-	if (!StringStartsWith(lame->encoder, "LAME"))
-		return false;
-
-	if (sscanf(lame->encoder+4, "%u.%u",
-	           &lame->version.major, &lame->version.minor) != 2)
-		return false;
-
-	FmtDebug(mad_domain, "detected LAME version {}.{} ({:?})",
-		 lame->version.major, lame->version.minor, lame->encoder);
-
-	/* The reference volume was changed from the 83dB used in the
-	 * ReplayGain spec to 89dB in lame 3.95.1.  Bump the gain for older
-	 * versions, since everyone else uses 89dB instead of 83dB.
-	 * Unfortunately, lame didn't differentiate between 3.95 and 3.95.1, so
-	 * it's impossible to make the proper adjustment for 3.95.
-	 * Fortunately, 3.95 was only out for about a day before 3.95.1 was
-	 * released. -- tmz */
 	int adj = 0;
-	if (lame->version.major < 3 ||
-	    (lame->version.major == 3 && lame->version.minor < 95))
-		adj = 6;
+	if (StringStartsWith(lame->encoder, "LAME")) {
+		if (sscanf(lame->encoder+4, "%u.%u",
+			   &lame->version.major, &lame->version.minor) != 2)
+			return false;
+
+		FmtDebug(mad_domain, "detected LAME version {}.{} ({:?})",
+			 lame->version.major, lame->version.minor, lame->encoder);
+
+		/* The reference volume was changed from the 83dB used in the
+		 * ReplayGain spec to 89dB in lame 3.95.1.  Bump the gain for older
+		 * versions, since everyone else uses 89dB instead of 83dB.
+		 * Unfortunately, lame didn't differentiate between 3.95 and 3.95.1, so
+		 * it's impossible to make the proper adjustment for 3.95.
+		 * Fortunately, 3.95 was only out for about a day before 3.95.1 was
+		 * released. -- tmz */
+		if (lame->version.major < 3 ||
+		    (lame->version.major == 3 && lame->version.minor < 95))
+			adj = 6;
+	} else if (!StringStartsWith(lame->encoder, "Lavf") &&
+		   !StringStartsWith(lame->encoder, "Lavc"))
+		/* not LAME and not FFmpeg */
+		return false;
 
 	mad_bit_skip(ptr, 16);
 
@@ -749,13 +769,13 @@ MadDecoder::DecodeFirstFrame(Tag *tag) noexcept
 
 		struct lame lame;
 		if (parse_lame(&lame, &ptr, &bitlen)) {
+			/* libmad inserts 529 samples of silence
+			   at the beginning and removes those 529
+			   samples at the end */
+			drop_start_samples = lame.encoder_delay +
+				DECODERDELAY;
+
 			if (input_stream.IsSeekable()) {
-				/* libmad inserts 529 samples of
-				   silence at the beginning and
-				   removes those 529 samples at the
-				   end */
-				drop_start_samples = lame.encoder_delay +
-				                           DECODERDELAY;
 				drop_end_samples = lame.encoder_padding;
 				if (drop_end_samples > DECODERDELAY)
 					drop_end_samples -= DECODERDELAY;
@@ -766,7 +786,7 @@ MadDecoder::DecodeFirstFrame(Tag *tag) noexcept
 			/* Album gain isn't currently used.  See comment in
 			 * parse_lame() for details. -- jat */
 			if (client != nullptr && !found_replay_gain &&
-			    lame.track_gain > 0.0f) {
+			    lame.track_gain != 0.0f) {
 				ReplayGainInfo rgi;
 				rgi.Clear();
 				rgi.track.gain = lame.track_gain;
@@ -862,15 +882,13 @@ MadDecoder::SynthAndSubmit() noexcept
 
 	if (!found_first_frame) {
 		unsigned int samples_per_frame = synth.pcm.length;
-		drop_start_frames = drop_start_samples / samples_per_frame;
 		drop_end_frames = drop_end_samples / samples_per_frame;
-		drop_start_samples = drop_start_samples % samples_per_frame;
 		drop_end_samples = drop_end_samples % samples_per_frame;
 		found_first_frame = true;
 	}
 
-	if (drop_start_frames > 0) {
-		drop_start_frames--;
+	if (skip_start_samples >= synth.pcm.length) {
+		skip_start_samples -= synth.pcm.length;
 		return DecoderCommand::NONE;
 	} else if ((drop_end_frames > 0) &&
 		   current_frame == max_frames - drop_end_frames) {
@@ -879,11 +897,7 @@ MadDecoder::SynthAndSubmit() noexcept
 		return DecoderCommand::STOP;
 	}
 
-	size_t i = 0;
-	if (!decoded_first_frame) {
-		i = drop_start_samples;
-		decoded_first_frame = true;
-	}
+	const size_t i = std::exchange(skip_start_samples, 0);
 
 	size_t pcm_length = synth.pcm.length;
 	if (drop_end_samples &&
@@ -893,13 +907,6 @@ MadDecoder::SynthAndSubmit() noexcept
 
 		pcm_length -= drop_end_samples;
 	}
-
-	if (i > pcm_length)
-		/* this frame is smaller than the first one (e.g. a
-		   switch from MPEG-1 to MPEG-2), therefore
-		   "drop_start_samples" (which was calculated from
-		   the first frame) is too large */
-		i = pcm_length;
 
 	auto cmd = SubmitPCM(i, pcm_length);
 	if (cmd != DecoderCommand::NONE)
@@ -939,6 +946,11 @@ MadDecoder::HandleCurrentFrame() noexcept
 					Seek(frame_offsets[j]);
 					current_frame = j;
 					was_eof = false;
+
+					if (j == 0)
+						/* drop the encoder delay again */
+						skip_start_samples = drop_start_samples;
+
 					client->CommandFinished();
 				} catch (...) {
 					client->SeekError(std::current_exception());
@@ -1002,6 +1014,8 @@ MadDecoder::RunDecoder()
 	}
 
 	AllocateBuffers();
+
+	skip_start_samples = drop_start_samples;
 
 	channels = MAD_NCHANNELS(&frame.header);
 

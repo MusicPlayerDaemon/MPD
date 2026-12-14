@@ -10,6 +10,7 @@
 #define MPD_PLAYLIST_STATE_HXX
 
 struct StateFileConfig;
+struct Partition;
 struct playlist;
 class PlayerControl;
 class LineReader;
@@ -24,7 +25,7 @@ bool
 playlist_state_restore(const StateFileConfig &config,
 		       const char *line, LineReader &file,
 		       const SongLoader &song_loader,
-		       playlist &playlist, PlayerControl &pc);
+		       Partition &partition);
 
 /**
  * Generates a hash number for the current state of the playlist and
