@@ -2,11 +2,11 @@
 // Copyright The Music Player Daemon Project
 
 #include "OpenmptDecoderPlugin.hxx"
-#include "ModCommon.hxx"
 #include "../DecoderAPI.hxx"
 #include "input/InputStream.hxx"
 #include "tag/Handler.hxx"
 #include "tag/Type.hxx"
+#include "util/AllocatedArray.hxx"
 #include "util/Domain.hxx"
 #include "util/StringStrip.hxx"
 #include "Log.hxx"
@@ -67,7 +67,7 @@ mod_decode(DecoderClient &client, InputStream &is)
 {
 	int ret;
 
-	const auto buffer = mod_loadfile(&openmpt_domain, &client, is);
+	const auto buffer = decoder_read_all(openmpt_domain, &client, is);
 	if (buffer == nullptr) {
 		LogWarning(openmpt_domain, "could not load stream");
 		return;
@@ -153,7 +153,7 @@ ScanTag(TagHandler &handler, TagType type, std::string_view value) noexcept
 static bool
 openmpt_scan_stream(InputStream &is, TagHandler &handler) noexcept
 try {
-	const auto buffer = mod_loadfile(&openmpt_domain, nullptr, is);
+	const auto buffer = decoder_read_all(openmpt_domain, nullptr, is);
 	if (buffer == nullptr) {
 		LogWarning(openmpt_domain, "could not load stream");
 		return false;

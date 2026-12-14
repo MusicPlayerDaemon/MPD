@@ -30,6 +30,9 @@
 #include <cstdint>
 #include <span>
 
+class Domain;
+template<class T> class AllocatedArray;
+
 /**
  * Throw an instance of this class to stop decoding the current song
  * (successfully).  It can be used to jump out of all of a decoder's
@@ -84,6 +87,18 @@ decoder_read_much(DecoderClient *decoder, InputStream &is,
 bool
 decoder_read_full(DecoderClient *decoder, InputStream &is,
 		  std::span<std::byte> dest) noexcept;
+
+/**
+ * Read the whole #InputStream into a newly allocated buffer.  Fails
+ * if the stream is empty or too large.
+ *
+ * @param domain the #Domain for log messages
+ * @return the buffer, or nullptr on error (which has already been
+ * logged)
+ */
+AllocatedArray<std::byte>
+decoder_read_all(const Domain &domain, DecoderClient *client,
+		 InputStream &is) noexcept;
 
 /**
  * Skip data on the #InputStream.

@@ -2,12 +2,12 @@
 // Copyright The Music Player Daemon Project
 
 #include "ModplugDecoderPlugin.hxx"
-#include "ModCommon.hxx"
 #include "../DecoderAPI.hxx"
 #include "input/InputStream.hxx"
 #include "tag/Handler.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "thread/Mutex.hxx"
+#include "util/AllocatedArray.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 
@@ -63,7 +63,7 @@ modplug_decoder_init(const ConfigBlock &block)
 static ModPlugFile *
 LoadModPlugFile(DecoderClient *client, InputStream &is)
 {
-	const auto buffer = mod_loadfile(&modplug_domain, client, is);
+	const auto buffer = decoder_read_all(modplug_domain, client, is);
 	if (buffer == nullptr) {
 		LogWarning(modplug_domain, "could not load stream");
 		return nullptr;

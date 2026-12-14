@@ -112,7 +112,6 @@ decoder_features.set('ENABLE_MODPLUG', libmodplug_dep.found())
 if libmodplug_dep.found()
   decoder_plugins_sources += [
     'ModplugDecoderPlugin.cxx',
-    'ModCommon.cxx'
   ]
 endif
 
@@ -121,7 +120,6 @@ decoder_features.set('ENABLE_OPENMPT', libopenmpt_dep.found())
 if libopenmpt_dep.found()
   decoder_plugins_sources += [
     'OpenmptDecoderPlugin.cxx',
-    'ModCommon.cxx'
   ]
 endif
 
