@@ -266,6 +266,20 @@ public:
 		SelectionHandler(_response, _database, _sticker_database, "filter") {
 	}
 
+	CommandResult Find(std::string_view uri, const char *name, StickerOperator op, const char *value,
+			const char *sort, bool descending, RangeArg window) override {
+		if (uri.empty())
+			return SelectionHandler::Find(uri, name, op, value, sort, descending, window);
+
+		std::string base_uri(uri);
+		const auto filter = MakeSongFilterNoThrow(sticker_type, base_uri.c_str());
+		if (!filter.IsEmpty())
+			base_uri = filter.ToExpression();
+
+		// Keep prefix searches for inputs that are not complete filter expressions.
+		return SelectionHandler::Find(base_uri, name, op, value, sort, descending, window);
+	}
+
 protected:
 	std::string ValidateUri(const char *uri) override {
 
