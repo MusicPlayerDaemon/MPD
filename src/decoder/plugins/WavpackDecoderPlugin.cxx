@@ -167,7 +167,8 @@ CheckAudioFormat(WavpackContext *wpc)
  * Requires an already opened WavpackContext.
  */
 static void
-wavpack_decode(DecoderClient &client, WavpackContext *wpc, bool can_seek)
+wavpack_decode(DecoderClient &client, InputStream *is,
+	       WavpackContext *wpc, bool can_seek)
 {
 	const auto audio_format = CheckAudioFormat(wpc);
 
@@ -220,7 +221,7 @@ wavpack_decode(DecoderClient &client, WavpackContext *wpc, bool can_seek)
 		int bitrate = std::lround(WavpackGetInstantBitrate(wpc) / 1000);
 		format_samples(buffer, n_frames * audio_format.channels);
 
-		cmd = client.SubmitAudio(nullptr,
+		cmd = client.SubmitAudio(is,
 					 {
 						 (const std::byte *)buffer,
 						 n_frames * output_frame_size,
@@ -442,7 +443,7 @@ wavpack_streamdecode(DecoderClient &client, InputStream &is)
 		WavpackCloseFile(wpc);
 	};
 
-	wavpack_decode(client, wpc, can_seek);
+	wavpack_decode(client, &is, wpc, can_seek);
 }
 
 /*
@@ -458,7 +459,7 @@ wavpack_filedecode(DecoderClient &client, Path path_fs)
 		WavpackCloseFile(wpc);
 	};
 
-	wavpack_decode(client, wpc, true);
+	wavpack_decode(client, nullptr, wpc, true);
 }
 
 static void
