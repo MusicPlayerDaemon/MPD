@@ -9,8 +9,6 @@
 #include "tag/Builder.hxx"
 #include "tag/ReplayGainParser.hxx"
 #include "tag/MixRampParser.hxx"
-#include "fs/NarrowPath.hxx"
-#include "fs/Path.hxx"
 #include "lib/fmt/ExceptionFormatter.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "util/ByteSizes.hxx"
@@ -58,28 +56,6 @@ static void
 mpd_mpg123_finish() noexcept
 {
 	mpg123_exit();
-}
-
-/**
- * Opens a file with an existing #mpg123_handle.
- *
- * @param handle a handle which was created before; on error, this
- * function will not free it
- * @return true on success
- */
-static bool
-mpd_mpg123_open(mpg123_handle *handle, Path path_fs)
-{
-	auto np = NarrowPath(path_fs);
-	int error = mpg123_open(handle, np);
-	if (error != MPG123_OK) {
-		FmtWarning(mpg123_domain,
-			   "libmpg123 failed to open {}: {}",
-			   np.c_str(), mpg123_plain_strerror(error));
-		return false;
-	}
-
-	return true;
 }
 
 struct mpd_mpg123_iohandle {
@@ -551,30 +527,6 @@ mpd_mpg123_scan_stream(InputStream &is, TagHandler &handler)
 	return Scan(*handle, handler);
 }
 
-static bool
-mpd_mpg123_scan_file(Path path_fs, TagHandler &handler) noexcept
-{
-	int error;
-	mpg123_handle *const handle = mpg123_new(nullptr, &error);
-	if (handle == nullptr) {
-		FmtError(mpg123_domain,
-			 "mpg123_new() failed: {}",
-			 mpg123_plain_strerror(error));
-		return false;
-	}
-
-	AtScopeExit(handle) { mpg123_delete(handle); };
-
-	try {
-		if (!mpd_mpg123_open(handle, path_fs))
-			return false;
-	} catch (...) {
-		return false;
-	}
-
-	return Scan(*handle, handler);
-}
-
 static constexpr const char *mpg123_suffixes[] = {
 	"mp3",
 	nullptr
@@ -585,7 +537,6 @@ constexpr DecoderPlugin mpg123_decoder_plugin{
 	.init = mpd_mpg123_init,
 	.finish = mpd_mpg123_finish,
 	.stream_decode = mpd_mpg123_stream_decode,
-	.scan_file = mpd_mpg123_scan_file,
 	.scan_stream = mpd_mpg123_scan_stream,
 	.suffixes = mpg123_suffixes,
 };
