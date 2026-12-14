@@ -6,6 +6,7 @@ ver 0.25.3 (not yet released)
   - mad: skip frames whose sample rate differs from the first one
   - mad: drop the encoder delay again after seeking to the start
   - mad: drop the encoder delay of non-seekable streams
+  - mpg123: fix stop after a change of the sample rate or channel count
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode

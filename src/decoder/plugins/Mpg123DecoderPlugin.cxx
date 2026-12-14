@@ -375,6 +375,13 @@ Decode(DecoderClient &client, InputStream *is,
 	if (!GetAudioFormat(handle, audio_format))
 		return;
 
+	/* the audio format cannot change; let libmpg123 convert
+	   frames with a different sample rate or channel count */
+	mpg123_format_none(&handle);
+	mpg123_format(&handle, audio_format.sample_rate,
+		      audio_format.channels == 1 ? MPG123_MONO : MPG123_STEREO,
+		      MPG123_ENC_SIGNED_16);
+
 	/* tell MPD core we're ready */
 
 	const auto duration = GetDuration(handle, audio_format);
@@ -408,7 +415,7 @@ Decode(DecoderClient &client, InputStream *is,
 		unsigned char buffer[8_KiB];
 		size_t nbytes;
 		if (int error = mpg123_read(&handle, buffer, sizeof(buffer), &nbytes);
-		    error != MPG123_OK) {
+		    error != MPG123_OK && error != MPG123_NEW_FORMAT) {
 			if (error != MPG123_DONE)
 				FmtWarning(mpg123_domain,
 					   "mpg123_read() failed: {}",
