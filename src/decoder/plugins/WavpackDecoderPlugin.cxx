@@ -328,6 +328,9 @@ wavpack_input_read_bytes(void *id, void *data, int32_t bcount) noexcept
 int32_t
 WavpackInput::ReadBytes(std::span<std::byte> dest) noexcept
 {
+	if (dest.empty())
+		return 0;
+
 	int32_t i = 0;
 
 	if (last_byte != EOF) {
