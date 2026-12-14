@@ -359,11 +359,14 @@ MadDecoder::ParseId3(size_t tagsize, Tag *mpd_tag) noexcept
 static signed long
 id3_tag_query(const void *p0, size_t length) noexcept
 {
-	const char *p = (const char *)p0;
+	const auto *p = (const unsigned char *)p0;
 
-	return length >= 10 && memcmp(p, "ID3", 3) == 0
-		? (p[8] << 7) + p[9] + 10
-		: 0;
+	if (length < 10 || memcmp(p, "ID3", 3) != 0)
+		return 0;
+
+	/* 28 bit "syncsafe" size plus header and optional footer */
+	return ((p[6] << 21) | (p[7] << 14) | (p[8] << 7) | p[9]) +
+		10 + (p[5] & 0x10 ? 10 : 0);
 }
 #endif /* !ENABLE_ID3TAG */
 

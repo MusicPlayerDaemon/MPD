@@ -2,6 +2,7 @@ ver 0.25.3 (not yet released)
 * decoder
   - mad: apply negative ReplayGain from the LAME tag
   - mad: parse the LAME tag of files encoded by FFmpeg (gapless playback)
+  - mad: fix skipping ID3 tags larger than 16 kB if libid3tag is disabled
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
