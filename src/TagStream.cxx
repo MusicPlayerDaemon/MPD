@@ -58,7 +58,7 @@ tag_stream_scan(InputStream &is, TagHandler &handler)
 				return true;
 		} else if (plugin.scan_memory != nullptr) {
 			if (const auto src = memory.Get(nullptr, is);
-			    !src.empty() && plugin.ScanMemory(src, handler))
+			    !src.empty() && plugin.ScanMemory(src, suffix, handler))
 				return true;
 		}
 	}

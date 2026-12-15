@@ -16,6 +16,7 @@
 #include "pcm/AudioFormat.hxx"
 #include "cmdline/OptionDef.hxx"
 #include "cmdline/OptionParser.hxx"
+#include "uri/Extract.hxx"
 #include "util/PrintException.hxx"
 #include "Log.hxx"
 #include "LogBackend.hxx"
@@ -152,7 +153,8 @@ try {
 				DecoderMemory memory;
 				if (const auto src = memory.Get(&client, *is);
 				    !src.empty())
-					plugin->MemoryDecode(client, src);
+					plugin->MemoryDecode(client, src,
+							     UriGetSuffix(c.uri));
 			}
 		} catch (StopDecoder) {
 		}

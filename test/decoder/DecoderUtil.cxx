@@ -6,6 +6,7 @@
 #include "tag/Builder.hxx"
 #include "tag/Handler.hxx"
 #include "thread/Mutex.hxx"
+#include "uri/Extract.hxx"
 
 #include <cassert>
 #include <cstring>
@@ -183,7 +184,7 @@ DecodeMemoryStream(const DecoderPlugin &plugin,
 		   const char *mime_type)
 {
 	if (plugin.stream_decode == nullptr) {
-		plugin.MemoryDecode(client, data);
+		plugin.MemoryDecode(client, data, UriGetSuffix(uri));
 		return;
 	}
 
@@ -219,7 +220,7 @@ ScanMemoryStream(const DecoderPlugin &plugin,
 	DecoderScanResult result;
 	result.recognized = plugin.scan_stream != nullptr
 		? plugin.ScanStream(is, handler)
-		: plugin.ScanMemory(data, handler);
+		: plugin.ScanMemory(data, UriGetSuffix(uri), handler);
 	result.audio_format = handler.audio_format;
 	result.duration = handler.duration;
 	result.tag = tag_builder.Commit();

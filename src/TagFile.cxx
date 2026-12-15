@@ -56,7 +56,7 @@ public:
 			return plugin.ScanStream(*is, handler);
 
 		const auto src = memory.Get(nullptr, *is);
-		return !src.empty() && plugin.ScanMemory(src, handler);
+		return !src.empty() && plugin.ScanMemory(src, suffix, handler);
 	}
 
 	bool Scan(const DecoderPlugin &plugin) {

@@ -58,7 +58,8 @@ GetDuration(double pass_duration) noexcept
 }
 
 static void
-mod_decode(DecoderClient &client, std::span<const std::byte> src)
+mod_decode(DecoderClient &client, std::span<const std::byte> src,
+			std::string_view)
 {
 	int ret;
 
@@ -140,7 +141,8 @@ ScanTag(TagHandler &handler, TagType type, std::string_view value) noexcept
 }
 
 static bool
-openmpt_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
+openmpt_scan_memory(std::span<const std::byte> src, std::string_view,
+			TagHandler &handler) noexcept
 try {
 	openmpt::module mod(src.data(), src.size());
 

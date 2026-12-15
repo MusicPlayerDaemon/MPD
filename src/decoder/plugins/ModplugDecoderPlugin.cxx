@@ -66,7 +66,8 @@ LoadModPlugFile(std::span<const std::byte> src) noexcept
 }
 
 static void
-mod_decode(DecoderClient &client, std::span<const std::byte> src)
+mod_decode(DecoderClient &client, std::span<const std::byte> src,
+			std::string_view)
 {
 	ModPlug_Settings settings;
 	int ret;
@@ -124,7 +125,8 @@ mod_decode(DecoderClient &client, std::span<const std::byte> src)
 }
 
 static bool
-modplug_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
+modplug_scan_memory(std::span<const std::byte> src, std::string_view,
+			TagHandler &handler) noexcept
 {
 	ModPlugFile *f = LoadModPlugFile(src);
 	if (f == nullptr)

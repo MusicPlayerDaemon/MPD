@@ -18,6 +18,7 @@
 #include "lib/fmt/AudioFormatFormatter.hxx"
 #include "cmdline/OptionDef.hxx"
 #include "cmdline/OptionParser.hxx"
+#include "uri/Extract.hxx"
 #include "util/ScopeExit.hxx"
 #include "util/StringBuffer.hxx"
 #include "util/PrintException.hxx"
@@ -168,7 +169,7 @@ try {
 		else {
 			DecoderMemory memory;
 			const auto src = memory.Get(nullptr, *is);
-			success = !src.empty() && plugin->ScanMemory(src, h);
+			success = !src.empty() && plugin->ScanMemory(src, UriGetSuffix(c.uri), h);
 		}
 	}
 

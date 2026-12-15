@@ -75,9 +75,12 @@ struct DecoderPlugin {
 	 * used instead of stream_decode() for libraries which need
 	 * the whole file at once; the decoder core reads the
 	 * #InputStream into a buffer.
+	 *
+	 * @param suffix the filename suffix of the URI (may be empty)
 	 */
 	void (*memory_decode)(DecoderClient &client,
-			      std::span<const std::byte> src) = nullptr;
+			      std::span<const std::byte> src,
+			      std::string_view suffix) = nullptr;
 
 	/**
          * Scan metadata of a file.
@@ -101,9 +104,11 @@ struct DecoderPlugin {
 	 * Scan metadata of a file which has been loaded into memory
 	 * (see memory_decode()).
 	 *
+	 * @param suffix the filename suffix of the URI (may be empty)
 	 * @return false if the file was not recognized
 	 */
 	bool (*scan_memory)(std::span<const std::byte> src,
+			    std::string_view suffix,
 			    TagHandler &handler) = nullptr;
 
 	/**
@@ -162,8 +167,9 @@ struct DecoderPlugin {
 	 * #DecoderMemory).
 	 */
 	void MemoryDecode(DecoderClient &client,
-			  std::span<const std::byte> src) const {
-		memory_decode(client, src);
+			  std::span<const std::byte> src,
+			  std::string_view suffix) const {
+		memory_decode(client, src, suffix);
 	}
 
 	/**
@@ -213,9 +219,10 @@ struct DecoderPlugin {
 	 * (see #DecoderMemory).
 	 */
 	bool ScanMemory(std::span<const std::byte> src,
+			std::string_view suffix,
 			TagHandler &handler) const {
 		return scan_memory != nullptr
-			? scan_memory(src, handler)
+			? scan_memory(src, suffix, handler)
 			: false;
 	}
 

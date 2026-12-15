@@ -246,7 +246,8 @@ LoadGmeData(std::span<const std::byte> src) noexcept
 }
 
 static void
-gme_memory_decode(DecoderClient &client, std::span<const std::byte> src)
+gme_memory_decode(DecoderClient &client, std::span<const std::byte> src,
+			std::string_view)
 {
 	Music_Emu *emu = LoadGmeData(src);
 	if (emu == nullptr)
@@ -330,7 +331,8 @@ gme_scan_file(Path path_fs, TagHandler &handler) noexcept
 }
 
 static bool
-gme_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
+gme_scan_memory(std::span<const std::byte> src, std::string_view,
+			TagHandler &handler) noexcept
 {
 	Music_Emu *emu = LoadGmeData(src);
 	if (emu == nullptr)

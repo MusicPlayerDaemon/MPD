@@ -135,7 +135,8 @@ WildmidiOpenBuffer(std::span<const std::byte> src) noexcept
 }
 
 static void
-wildmidi_memory_decode(DecoderClient &client, std::span<const std::byte> src)
+wildmidi_memory_decode(DecoderClient &client, std::span<const std::byte> src,
+			std::string_view)
 {
 	midi *wm = WildmidiOpenBuffer(src);
 	if (wm == nullptr)
@@ -176,7 +177,8 @@ wildmidi_scan_file(Path path_fs, TagHandler &handler) noexcept
 }
 
 static bool
-wildmidi_scan_memory(std::span<const std::byte> src, TagHandler &handler) noexcept
+wildmidi_scan_memory(std::span<const std::byte> src, std::string_view,
+			TagHandler &handler) noexcept
 {
 	midi *wm = WildmidiOpenBuffer(src);
 	if (wm == nullptr)
