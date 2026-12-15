@@ -5,12 +5,14 @@
 #include "tag/Handler.hxx"
 #include "../DecoderAPI.hxx"
 #include "pcm/CheckAudioFormat.hxx"
-#include "fs/Path.hxx"
 #include "util/Domain.hxx"
 #include "Log.hxx"
 
 #include <adplug/adplug.h>
 #include <adplug/emuopl.h>
+#include <binstr.h>
+
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <cassert>
@@ -41,13 +43,58 @@ adplug_tick_frames(CPlayer &player) noexcept
 	return sample_rate / static_cast<double>(player.getrefresh());
 }
 
+/**
+ * A #CFileProvider which provides one file from memory.
+ */
+class MemoryFileProvider final : public CFileProvider {
+	const std::string &name;
+	const std::span<const std::byte> src;
+
+public:
+	MemoryFileProvider(const std::string &_name,
+			   std::span<const std::byte> _src) noexcept
+		:name(_name), src(_src) {}
+
+	binistream *open(std::string filename) const override {
+		if (filename != name)
+			return nullptr;
+
+		/* binisstream does not modify the buffer */
+		auto *f = new binisstream(const_cast<std::byte *>(src.data()),
+					  src.size());
+		f->setFlag(binio::BigEndian, false);
+		f->setFlag(binio::FloatIEEE);
+		return f;
+	}
+
+	void close(binistream *f) const override {
+		delete f;
+	}
+};
+
+/**
+ * @param suffix the filename suffix, which AdPlug needs to
+ * detect some formats
+ */
+static std::unique_ptr<CPlayer>
+AdplugLoad(std::span<const std::byte> src, std::string_view suffix,
+	   Copl &opl)
+{
+	const auto name = fmt::format("memory.{}", suffix);
+	const MemoryFileProvider fp{name, src};
+	return std::unique_ptr<CPlayer>{CAdPlug::factory(name, &opl,
+							 CAdPlug::players,
+							 fp)};
+}
+
 static void
-adplug_file_decode(DecoderClient &client, Path path_fs)
+adplug_memory_decode(DecoderClient &client, std::span<const std::byte> src,
+		     std::string_view suffix)
 {
 	CEmuopl opl(sample_rate, true, true);
 	opl.init();
 
-	const std::unique_ptr<CPlayer> player{CAdPlug::factory(path_fs.c_str(), &opl)};
+	const auto player = AdplugLoad(src, suffix, opl);
 	if (player == nullptr)
 		return;
 
@@ -98,12 +145,13 @@ adplug_scan_tag(TagType type, const std::string_view value,
 }
 
 static bool
-adplug_scan_file(Path path_fs, TagHandler &handler) noexcept
+adplug_scan_memory(std::span<const std::byte> src, std::string_view suffix,
+		   TagHandler &handler) noexcept
 {
 	CEmuopl opl(sample_rate, true, true);
 	opl.init();
 
-	CPlayer *player = CAdPlug::factory(path_fs.c_str(), &opl);
+	const auto player = AdplugLoad(src, suffix, opl);
 	if (player == nullptr)
 		return false;
 
@@ -118,7 +166,6 @@ adplug_scan_file(Path path_fs, TagHandler &handler) noexcept
 				handler);
 	}
 
-	delete player;
 	return true;
 }
 
@@ -136,7 +183,7 @@ static constexpr const char *adplug_suffixes[] = {
 constexpr DecoderPlugin adplug_decoder_plugin{
 	.name = "adplug",
 	.init = adplug_init,
-	.file_decode = adplug_file_decode,
-	.scan_file = adplug_scan_file,
+	.memory_decode = adplug_memory_decode,
+	.scan_memory = adplug_scan_memory,
 	.suffixes = adplug_suffixes,
 };

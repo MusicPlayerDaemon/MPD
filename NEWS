@@ -1,6 +1,7 @@
 ver 0.26 (not yet released)
 * decoder
   - adplug: support seeking
+  - adplug: support archives and remote files
   - ffmpeg: support DSD output
   - fluidsynth: require at least version 2
   - gme: support remote files
