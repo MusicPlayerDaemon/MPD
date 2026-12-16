@@ -70,7 +70,7 @@ to be optional; the directive will be ignored if the file does not exist:
 
   include_optional "may_not_exist.conf"
 
-See :file:`docs/mpdconf.example` in the source tarball for an example
+See :file:`doc/mpdconf.example` in the source tarball for an example
 configuration file.
 
 This manual is not complete, it lists only the most important options.
@@ -243,10 +243,10 @@ Other Settings
 
 .. confval:: audio_output
 
-   See DESCRIPTION and the various ``AUDIO OUTPUT OPTIONS`` sections for the
-   format of this block. Multiple audio_output sections may be specified. If
-   no audio_output section is specified, then MPD will scan for a usable audio
-   output.
+   See the ``Required Audio Output Settings`` and ``Optional Audio Output
+   Settings`` sections below for the format of this block. Multiple
+   audio_output sections may be specified. If no audio_output section is
+   specified, then MPD will scan for a usable audio output.
 
 Required Audio Output Settings
 ------------------------------
@@ -268,12 +268,12 @@ Optional Audio Output Settings
 .. confval:: format
    :type: ``sample_rate:bits:channels``
 
-  This specifies the sample rate, bits per sample, and number of channels of
-  audio that is sent to the audio output device. See documentation for the
-  ``audio_output_format`` option for more details. The default is to use
-  whatever audio format is passed to the audio output. Any of the three
-  attributes may be an asterisk to specify that this attribute should not be
-  enforced
+   This specifies the sample rate, bits per sample, and number of channels of
+   audio that is sent to the audio output device. See documentation for the
+   ``audio_output_format`` option for more details. The default is to use
+   whatever audio format is passed to the audio output. Any of the three
+   attributes may be an asterisk to specify that this attribute should not be
+   enforced
 
 .. confval:: replay_gain_handler
    :type: ``software``, ``mixer`` or ``none``
