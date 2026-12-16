@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 static constexpr struct {
 	const char *s;
 	time_t t;
@@ -61,14 +63,27 @@ static constexpr struct {
 
 TEST(ISO8601, Parse)
 {
-#ifdef _WIN32
-	// TODO: re-enable when ParseISO8601() has been implemented on Windows
-	GTEST_SKIP();
-#endif
-
 	for (const auto &i : parse_tests) {
 		const auto result = ParseISO8601(i.s);
 		EXPECT_EQ(std::chrono::system_clock::to_time_t(result.first), i.t);
 		EXPECT_EQ(result.second, i.d);
 	}
+}
+
+static constexpr const char *parse_fail_tests[] = {
+	"",
+	"garbage",
+	"2019",
+	"2019-2",
+	"2019-02-4",
+	"2019-02-04T16:46:41+",
+	"2019-02-04T16:46:41+02:0",
+	"2019-02-04T16:46:41+02:99",
+	"2019-02-04T16:46:41+14",
+};
+
+TEST(ISO8601, ParseFail)
+{
+	for (const char *i : parse_fail_tests)
+		EXPECT_THROW(ParseISO8601(i), std::invalid_argument);
 }
