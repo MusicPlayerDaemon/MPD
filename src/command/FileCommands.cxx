@@ -313,19 +313,24 @@ try {
 
 	AtScopeExit(db, song) { db->ReturnSong(song); };
 
-	if (song->real_uri == nullptr)
-		return {relative_directory, resolved_directory};
+	if (song->real_uri != nullptr) {
+		const char *real_uri = song->real_uri;
 
-	const char *real_uri = song->real_uri;
+		/* this is a simplification which is just enough for CUE
+		   sheets (but may be incomplete): for each "../", go one
+		   level up */
+		while ((real_uri = StringAfterPrefix(real_uri, "../")) != nullptr) {
+			if (relative_directory == "."sv)
+				/* don't climb above the storage root */
+				break;
 
-	/* this is a simplification which is just enough for CUE
-	   sheets (but may be incomplete): for each "../", go one
-	   level up */
-	while ((real_uri = StringAfterPrefix(real_uri, "../")) != nullptr) {
-		if (relative_directory == "."sv)
-			/* don't climb above the storage root */
-			break;
-
+			relative_directory = PathTraitsUTF8::GetParent(relative_directory);
+			resolved_directory = PathTraitsUTF8::GetParent(resolved_directory);
+		}
+	} else if (song->in_container && relative_directory != "."sv) {
+		/* container sub-tracks live in a virtual directory named
+		   after the container file; look for album art in the
+		   directory containing the container file */
 		relative_directory = PathTraitsUTF8::GetParent(relative_directory);
 		resolved_directory = PathTraitsUTF8::GetParent(resolved_directory);
 	}

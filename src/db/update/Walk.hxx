@@ -89,7 +89,7 @@ private:
 	void PurgeDanglingFromPlaylists(Directory &directory) noexcept;
 
 	void UpdateSongFile2(Directory &directory,
-			     std::string_view name, std::string_view suffix,
+			     std::string_view name,
 			     const StorageFileInfo &info) noexcept;
 
 	bool UpdateSongFile(Directory &directory,

@@ -206,8 +206,9 @@ UpdateWalk::UpdateRegularFile(Directory &directory,
 	if (suffix == nullptr)
 		return false;
 
-	return UpdateSongFile(directory, name, suffix, info) ||
+	return UpdateContainerFile(directory, name, suffix, info) ||
 		UpdateArchiveFile(directory, name, suffix, info) ||
+		UpdateSongFile(directory, name, suffix, info) ||
 		UpdatePlaylistFile(directory, name, suffix, info);
 }
 
