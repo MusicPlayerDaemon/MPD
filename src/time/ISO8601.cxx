@@ -5,6 +5,7 @@
 #include "ISO8601.hxx"
 #include "Convert.hxx"
 #include "Math.hxx"
+#include "util/CharUtil.hxx"
 #include "util/StringBuffer.hxx"
 
 #include <cassert>
@@ -37,7 +38,27 @@ FormatISO8601(std::chrono::system_clock::time_point tp)
 	return FormatISO8601(GmTime(tp));
 }
 
-#ifndef _WIN32
+/**
+ * Parse exactly @n decimal digits.  On success, advance @s and store
+ * the result in @value_r; on error, leave @s unchanged and return
+ * false.
+ */
+static bool
+ParseDigits(const char *&s, unsigned n, unsigned &value_r) noexcept
+{
+	unsigned value = 0;
+
+	for (unsigned i = 0; i < n; ++i) {
+		if (!IsDigitASCII(s[i]))
+			return false;
+
+		value = value * 10 + static_cast<unsigned>(s[i] - '0');
+	}
+
+	s += n;
+	value_r = value;
+	return true;
+}
 
 static std::pair<unsigned, unsigned>
 ParseTimeZoneOffsetRaw(const char *&s)
@@ -93,16 +114,13 @@ static const char *
 ParseTimeOfDay(const char *s, struct tm &tm,
 	       std::chrono::system_clock::duration &precision) noexcept
 {
-	/* this function always checks "end==s" to work around a
-	   strptime() bug on OS X: if nothing could be parsed,
-	   strptime() returns the input string (indicating success)
-	   instead of nullptr (indicating error) */
+	unsigned value;
 
-	const char *end = strptime(s, "%H", &tm);
-	if (end == nullptr || end == s)
-		return end;
+	/* parse the hour */
+	if (!ParseDigits(s, 2, value))
+		return nullptr;
 
-	s = end;
+	tm.tm_hour = static_cast<int>(value);
 	precision = std::chrono::hours(1);
 
 	if (*s == ':') {
@@ -110,11 +128,10 @@ ParseTimeOfDay(const char *s, struct tm &tm,
 
 		++s;
 
-		end = strptime(s, "%M", &tm);
-		if (end == nullptr || end == s)
+		if (!ParseDigits(s, 2, value))
 			return nullptr;
 
-		s = end;
+		tm.tm_min = static_cast<int>(value);
 		precision = std::chrono::minutes(1);
 
 		/* the "seconds" field is optional */
@@ -123,39 +140,56 @@ ParseTimeOfDay(const char *s, struct tm &tm,
 
 		++s;
 
-		end = strptime(s, "%S", &tm);
-		if (end == nullptr || end == s)
+		if (!ParseDigits(s, 2, value))
 			return nullptr;
 
+		tm.tm_sec = static_cast<int>(value);
 		precision = std::chrono::seconds(1);
-		return end;
+		return s;
 	}
 
 	/* without field separators */
 
-	end = strptime(s, "%M", &tm);
-	if (end == nullptr || end == s)
+	if (!ParseDigits(s, 2, value))
 		return s;
 
-	s = end;
+	tm.tm_min = static_cast<int>(value);
 	precision = std::chrono::minutes(1);
 
-	end = strptime(s, "%S", &tm);
-	if (end == nullptr || end == s)
+	if (!ParseDigits(s, 2, value))
 		return s;
 
+	tm.tm_sec = static_cast<int>(value);
 	precision = std::chrono::seconds(1);
-	return end;
+	return s;
 }
 
-static bool
-StrptimeFull(const char *s, const char *fmt, struct tm *tm) noexcept
+static void
+ParseDate(const char *&s, struct tm &tm)
 {
-	const char *end = strptime(s, fmt, tm);
-	return end != nullptr && *end == 0;
-}
+	const char *p = s;
+	unsigned year, month, day;
 
-#endif
+	if (ParseDigits(p, 4, year) && *p == '-' &&
+	    ParseDigits(p, 2, month) && *p == '-' &&
+	    ParseDigits(p, 2, day)) {
+		/* with field separators */
+		s = p;
+	} else {
+		/* try without field separators */
+		p = s;
+		if (!(ParseDigits(p, 4, year) &&
+		      ParseDigits(p, 2, month) &&
+		      ParseDigits(p, 2, day)))
+			throw std::invalid_argument("Failed to parse date");
+
+		s = p;
+	}
+
+	tm.tm_year = static_cast<int>(year) - 1900;
+	tm.tm_mon = static_cast<int>(month) - 1;
+	tm.tm_mday = static_cast<int>(day);
+}
 
 std::pair<std::chrono::system_clock::time_point,
 	  std::chrono::system_clock::duration>
@@ -163,32 +197,26 @@ ParseISO8601(const char *s)
 {
 	assert(s != nullptr);
 
-#ifdef _WIN32
-	/* TODO: emulate strptime()? */
-	(void)s;
-	throw std::runtime_error("Time parsing not implemented on Windows");
-#else
 	struct tm tm{};
 
-	if (StrptimeFull(s, "%Y-%m", &tm)) {
-		/* full month */
-		tm.tm_mday = 1;
-		const auto start = TimeGm(tm);
-		EndOfMonth(tm);
-		const auto end = TimeGm(tm);
-		return {start, end - start};
+	/* full month */
+	{
+		const char *p = s;
+		unsigned year, month;
+
+		if (ParseDigits(p, 4, year) && *p == '-' &&
+		    ParseDigits(p, 2, month) && *p == 0) {
+			tm.tm_year = static_cast<int>(year) - 1900;
+			tm.tm_mon = static_cast<int>(month) - 1;
+			tm.tm_mday = 1;
+			const auto start = TimeGm(tm);
+			EndOfMonth(tm);
+			const auto end = TimeGm(tm);
+			return {start, end - start};
+		}
 	}
 
-	/* parse the date */
-	const char *end = strptime(s, "%Y-%m-%d", &tm);
-	if (end == nullptr) {
-		/* try without field separators */
-		end = strptime(s, "%Y%m%d", &tm);
-		if (end == nullptr)
-			throw std::invalid_argument("Failed to parse date");
-	}
-
-	s = end;
+	ParseDate(s, tm);
 
 	std::chrono::system_clock::duration precision = std::chrono::hours(24);
 
@@ -213,5 +241,4 @@ ParseISO8601(const char *s)
 		throw std::invalid_argument("Garbage at end of time stamp");
 
 	return {tp, precision};
-#endif /* !_WIN32 */
 }

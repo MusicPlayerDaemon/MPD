@@ -15,6 +15,9 @@ ver 0.26 (not yet released)
 * configuration
   - allow unit suffixes in durations
   - allow specifying passwords as Argon2id hash
+* time
+  - implement ISO 8601 parsing without strptime() (removes the
+    Windows limitation)
 * unix
   - remove the settings "user" and "group"
   - remove the daemonization code
