@@ -144,25 +144,10 @@ public:
 	 * @return the number of items appended
 	 */
 	std::size_t WriteFrom(std::span<const T> src) noexcept {
-		auto wp = write_position.load(std::memory_order_relaxed);
+		const auto wp = write_position.load(std::memory_order_relaxed);
 		const auto rp = GetPreviousIndex(read_position.load(std::memory_order_acquire));
 
-		std::size_t n = std::min((wp <= rp ? rp : buffer.capacity()) - wp,
-					 src.size());
-		CopyFrom(wp, src.first(n));
-
-		wp += n;
-		if (wp >= buffer.capacity()) {
-			// wraparound
-			src = src.subspan(n);
-			wp = std::min(rp, src.size());
-			CopyFrom(0, src.first(wp));
-			n += wp;
-		}
-
-		write_position.store(wp, std::memory_order_release);
-
-		return n;
+		return WriteFrom(wp, rp, src);
 	}
 
 	/**
@@ -174,13 +159,16 @@ public:
 	 * this value
 	 */
 	std::size_t WriteFramesFrom(std::span<const T> src, std::size_t frame_size) noexcept {
-		// TODO optimize, eliminate duplicate atomic reads
+		const auto wp = write_position.load(std::memory_order_relaxed);
+		const auto rp = GetPreviousIndex(read_position.load(std::memory_order_acquire));
 
-		const std::size_t available = std::min(WriteAvailable(), src.size());
+		const std::size_t available = std::min(
+			(wp <= rp ? rp - wp : buffer.capacity() - wp + rp),
+			src.size());
 		const std::size_t rounded_available =
 			available - available % frame_size;
 
-		return WriteFrom(src.first(rounded_available));
+		return WriteFrom(wp, rp, src.first(rounded_available));
 	}
 
 	/**
@@ -246,25 +234,10 @@ public:
 	 * @return the number of items move to the span
 	 */
 	std::size_t ReadTo(std::span<T> dest) noexcept {
-		auto rp = read_position.load(std::memory_order_relaxed);
+		const auto rp = read_position.load(std::memory_order_relaxed);
 		const auto wp = write_position.load(std::memory_order_acquire);
 
-		std::size_t n = std::min((rp <= wp ? wp : buffer.capacity()) - rp,
-					 dest.size());
-		CopyTo(rp, dest.first(n));
-
-		rp += n;
-		if (rp >= buffer.capacity()) {
-			// wraparound
-			dest = dest.subspan(n);
-			rp = std::min(wp, dest.size());
-			CopyTo(0, dest.first(rp));
-			n += rp;
-		}
-
-		read_position.store(rp, std::memory_order_release);
-
-		return n;
+		return ReadTo(rp, wp, dest);
 	}
 
 	/**
@@ -276,13 +249,16 @@ public:
 	 * this value
 	 */
 	std::size_t ReadFramesTo(std::span<T> dest, std::size_t frame_size) noexcept {
-		// TODO optimize, eliminate duplicate atomic reads
+		const auto rp = read_position.load(std::memory_order_relaxed);
+		const auto wp = write_position.load(std::memory_order_acquire);
 
-		const std::size_t available = std::min(ReadAvailable(), dest.size());
+		const std::size_t available = std::min(
+			(rp <= wp ? wp - rp : buffer.capacity() - rp + wp),
+			dest.size());
 		const std::size_t rounded_available =
 			available - available % frame_size;
 
-		return ReadTo(dest.first(rounded_available));
+		return ReadTo(rp, wp, dest.first(rounded_available));
 	}
 
 	/**
@@ -320,6 +296,46 @@ private:
 		if (new_value >= buffer.capacity())
 			new_value = 0;
 		dest.store(new_value, std::memory_order_release);
+	}
+
+	std::size_t WriteFrom(std::size_t wp, std::size_t rp,
+			      std::span<const T> src) noexcept {
+		std::size_t n = std::min((wp <= rp ? rp : buffer.capacity()) - wp,
+					 src.size());
+		CopyFrom(wp, src.first(n));
+
+		wp += n;
+		if (wp >= buffer.capacity()) {
+			// wraparound
+			src = src.subspan(n);
+			wp = std::min(rp, src.size());
+			CopyFrom(0, src.first(wp));
+			n += wp;
+		}
+
+		write_position.store(wp, std::memory_order_release);
+
+		return n;
+	}
+
+	std::size_t ReadTo(std::size_t rp, std::size_t wp,
+			   std::span<T> dest) noexcept {
+		std::size_t n = std::min((rp <= wp ? wp : buffer.capacity()) - rp,
+					 dest.size());
+		CopyTo(rp, dest.first(n));
+
+		rp += n;
+		if (rp >= buffer.capacity()) {
+			// wraparound
+			dest = dest.subspan(n);
+			rp = std::min(wp, dest.size());
+			CopyTo(0, dest.first(rp));
+			n += rp;
+		}
+
+		read_position.store(rp, std::memory_order_release);
+
+		return n;
 	}
 
 	void CopyFrom(std::size_t dest_position, std::span<const T> src) noexcept {
