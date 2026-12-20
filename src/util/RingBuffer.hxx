@@ -132,9 +132,7 @@ public:
 		const auto wp = write_position.load(std::memory_order_relaxed);
 		const auto rp = GetPreviousIndex(read_position.load(std::memory_order_relaxed));
 
-		return wp <= rp
-			? rp - wp
-			: buffer.capacity() - wp + rp;
+		return CalcWriteAvailable(wp, rp);
 	}
 
 	/**
@@ -159,13 +157,15 @@ public:
 	 * this value
 	 */
 	std::size_t WriteFramesFrom(std::span<const T> src, std::size_t frame_size) noexcept {
-		// TODO optimize, eliminate duplicate atomic reads
+		const auto wp = write_position.load(std::memory_order_relaxed);
+		const auto rp = GetPreviousIndex(read_position.load(std::memory_order_acquire));
 
-		const std::size_t available = std::min(WriteAvailable(), src.size());
+		const std::size_t available =
+			std::min(CalcWriteAvailable(wp, rp), src.size());
 		const std::size_t rounded_available =
 			available - available % frame_size;
 
-		return WriteFrom(src.first(rounded_available));
+		return DoWriteFrom(wp, rp, src.first(rounded_available));
 	}
 
 	/**
@@ -219,9 +219,7 @@ public:
 		const auto rp = read_position.load(std::memory_order_relaxed);
 		const auto wp = write_position.load(std::memory_order_relaxed);
 
-		return rp <= wp
-			? wp - rp
-			: buffer.capacity() - rp + wp;
+		return CalcReadAvailable(rp, wp);
 	}
 
 	/**
@@ -246,13 +244,15 @@ public:
 	 * this value
 	 */
 	std::size_t ReadFramesTo(std::span<T> dest, std::size_t frame_size) noexcept {
-		// TODO optimize, eliminate duplicate atomic reads
+		const auto rp = read_position.load(std::memory_order_relaxed);
+		const auto wp = write_position.load(std::memory_order_acquire);
 
-		const std::size_t available = std::min(ReadAvailable(), dest.size());
+		const std::size_t available =
+			std::min(CalcReadAvailable(rp, wp), dest.size());
 		const std::size_t rounded_available =
 			available - available % frame_size;
 
-		return ReadTo(dest.first(rounded_available));
+		return DoReadTo(rp, wp, dest.first(rounded_available));
 	}
 
 	/**
@@ -290,6 +290,20 @@ private:
 		if (new_value >= buffer.capacity())
 			new_value = 0;
 		dest.store(new_value, std::memory_order_release);
+	}
+
+	[[gnu::pure]]
+	std::size_t CalcWriteAvailable(std::size_t wp, std::size_t rp) const noexcept {
+		return wp <= rp
+			? rp - wp
+			: buffer.capacity() - wp + rp;
+	}
+
+	[[gnu::pure]]
+	std::size_t CalcReadAvailable(std::size_t rp, std::size_t wp) const noexcept {
+		return rp <= wp
+			? wp - rp
+			: buffer.capacity() - rp + wp;
 	}
 
 	std::size_t DoWriteFrom(std::size_t wp, std::size_t rp,
