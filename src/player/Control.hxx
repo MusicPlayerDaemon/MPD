@@ -15,6 +15,7 @@
 #include "ReplayGainMode.hxx"
 #include "MusicChunkPtr.hxx"
 
+#include <atomic>
 #include <cstdint>
 #include <exception>
 #include <memory>
@@ -209,7 +210,10 @@ class PlayerControl final : public AudioOutputClient {
 
 	CrossFadeSettings cross_fade;
 
-	FloatDuration total_play_time = FloatDuration::zero();
+	/**
+	 * Written only by the player thread.
+	 */
+	std::atomic<FloatDuration> total_play_time{FloatDuration::zero()};
 
 public:
 	PlayerControl(PlayerListener &_listener,
@@ -321,7 +325,7 @@ public:
 	}
 
 	auto GetTotalPlayTime() const noexcept {
-		return total_play_time;
+		return total_play_time.load(std::memory_order_relaxed);
 	}
 
 private:
