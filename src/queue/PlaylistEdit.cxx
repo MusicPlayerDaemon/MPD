@@ -264,9 +264,21 @@ playlist::DeleteRange(PlayerControl &pc, RangeArg range)
 
 	const DetachedSong *queued_song = GetQueuedSong();
 
+	/* delete the current song last, so DeleteInternal() doesn't
+	   start playing a song which is going to be deleted */
+	const int current_position = GetCurrentPosition();
+	bool delete_current = false;
+
 	do {
-		DeleteInternal(pc, --range.end, &queued_song);
+		if (int(--range.end) == current_position)
+			delete_current = true;
+		else
+			DeleteInternal(pc, range.end, &queued_song);
 	} while (range.end != range.start);
+
+	if (delete_current)
+		/* all songs before it in the range are gone now */
+		DeleteInternal(pc, range.start, &queued_song);
 
 	UpdateQueuedSong(pc, queued_song);
 	OnModified();

@@ -24,6 +24,7 @@ ver 0.25.3 (not yet released)
   - fix stalled output after "moveoutput" at the end of a song
 * queue
   - fix biased "shuffle" command
+  - don't restart playback repeatedly when deleting a range with the current song
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
