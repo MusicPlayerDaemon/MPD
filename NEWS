@@ -17,6 +17,9 @@ ver 0.25.3 (not yet released)
   - mpg123: fix truncated end of songs
   - wavpack: fix playback of files inside archives
   - wavpack: pass tags from remote streams (e.g. ICY) to MPD
+* player
+  - fix spurious "Not seekable" error while the decoder is starting
+  - fix ignored seek to the beginning while the decoder is starting
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
