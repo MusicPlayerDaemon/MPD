@@ -260,11 +260,16 @@ MultipleOutputs::CheckPipe() noexcept
 			   provides a defined value */
 			elapsed_time = chunk->time;
 
+		/* hold the mutex until AllowPlay(), or else
+		   ReleaseOwnership() may remove an output whose
+		   playback is still suspended */
+		std::unique_lock lock{mutex, std::defer_lock};
+
 		const bool is_tail = chunk->next == nullptr;
 		if (is_tail) {
 			/* this is the tail of the pipe - clear the
 			   chunk reference in all outputs */
-			const std::lock_guard lock{mutex};
+			lock.lock();
 			for (auto &ao : outputs)
 				ao.LockClearTailChunk(*chunk);
 		}
@@ -273,12 +278,10 @@ MultipleOutputs::CheckPipe() noexcept
 		const auto shifted = pipe->Shift();
 		assert(shifted.get() == chunk);
 
-		if (is_tail) {
+		if (is_tail)
 			/* resume playback which has been suspended by
 			   LockClearTailChunk() */
-			const std::lock_guard lock{mutex};
 			AllowPlay();
-		}
 
 		/* chunk is automatically returned to the buffer by
 		   ~MusicChunkPtr() */
