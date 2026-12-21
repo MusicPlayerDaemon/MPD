@@ -62,8 +62,6 @@ queue_save(BufferedOutputStream &os, const Queue &queue)
 static DetachedSong
 LoadQueueSong(LineReader &file, const char *line)
 {
-	std::unique_ptr<DetachedSong> song;
-
 	if (const char *p = StringAfterPrefix(line, SONG_BEGIN)) {
 		const char *uri = p;
 		return song_load(file, uri);
@@ -89,7 +87,8 @@ queue_load_song(LineReader &file, const SongLoader &loader,
 	uint8_t priority = 0;
 	const char *p;
 	if ((p = StringAfterPrefix(line, PRIO_LABEL))) {
-		priority = strtoul(p, nullptr, 10);
+		if (const auto value = strtoul(p, nullptr, 10); value <= 0xff)
+			priority = static_cast<uint8_t>(value);
 
 		line = file.ReadLine();
 		if (line == nullptr)

@@ -20,7 +20,8 @@ if ffmpeg_dep.found()
   ]
 endif
 
-adplug_dep = dependency('adplug', required: get_option('adplug'))
+adplug_dep = dependency('adplug', required: get_option('adplug'),
+                        include_type: 'system')
 decoder_features.set('ENABLE_ADPLUG', adplug_dep.found())
 if adplug_dep.found()
   decoder_plugins_sources += 'AdPlugDecoderPlugin.cxx'

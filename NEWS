@@ -26,6 +26,8 @@ ver 0.26 (not yet released)
 * require FFmpeg 7.1
 
 ver 0.25.3 (not yet released)
+* protocol
+  - "sticker find": normalize filter URIs
 * archive
   - use absolute URIs for files inside archives (fixes WavPack correction files)
 * decoder
@@ -42,6 +44,14 @@ ver 0.25.3 (not yet released)
   - mpg123: fix truncated end of songs
   - wavpack: fix playback of files inside archives
   - wavpack: pass tags from remote streams (e.g. ICY) to MPD
+* player
+  - fix spurious "Not seekable" error while the decoder is starting
+  - fix ignored seek to the beginning while the decoder is starting
+* output
+  - fix stalled output after "moveoutput" at the end of a song
+* queue
+  - fix biased "shuffle" command
+  - don't restart playback repeatedly when deleting a range with the current song
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode

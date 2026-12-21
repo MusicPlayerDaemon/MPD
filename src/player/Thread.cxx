@@ -948,7 +948,9 @@ PlayerControl::PlayChunk(DetachedSong &song, MusicChunkPtr chunk,
 	const double chunk_length(chunk->length);
 
 	outputs.Play(std::move(chunk));
-	total_play_time += format.SizeToTime<decltype(total_play_time)>(chunk_length);
+	total_play_time.store(total_play_time.load(std::memory_order_relaxed) +
+			      format.SizeToTime<FloatDuration>(chunk_length),
+			      std::memory_order_relaxed);
 }
 
 inline bool

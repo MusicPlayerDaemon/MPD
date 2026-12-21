@@ -296,14 +296,19 @@ public:
 	[[gnu::pure]]
 	bool IsCurrentSong(const DetachedSong &_song) const noexcept;
 
+	/* these check #seekable only in DecoderState::DECODE, because
+	   it is not yet known in DecoderState::START */
+
 	[[gnu::pure]]
 	bool IsUnseekableCurrentSong(const DetachedSong &_song) const noexcept {
-		return !seekable && IsCurrentSong(_song);
+		return state == DecoderState::DECODE && !seekable &&
+			IsCurrentSong(_song);
 	}
 
 	[[gnu::pure]]
 	bool IsSeekableCurrentSong(const DetachedSong &_song) const noexcept {
-		return seekable && IsCurrentSong(_song);
+		return state == DecoderState::DECODE && seekable &&
+			IsCurrentSong(_song);
 	}
 
 private:
