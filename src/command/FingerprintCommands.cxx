@@ -83,8 +83,11 @@ private:
 	}
 
 	void DecodeStream(InputStream &is, const DecoderPlugin &plugin);
-	bool DecodeStream(InputStream &is, std::string_view suffix,
-			  const DecoderPlugin &plugin);
+
+	[[nodiscard]]
+	bool CheckDecodeStream(InputStream &is, std::string_view suffix,
+			       const DecoderPlugin &plugin);
+
 	void DecodeStream(InputStream &is);
 	bool DecodeContainer(std::string_view suffix, const DecoderPlugin &plugin);
 	bool DecodeContainer(std::string_view suffix);
@@ -162,9 +165,9 @@ decoder_check_plugin(const DecoderPlugin &plugin, const InputStream &is,
 }
 
 inline bool
-GetChromaprintCommand::DecodeStream(InputStream &is,
-				    std::string_view suffix,
-				    const DecoderPlugin &plugin)
+GetChromaprintCommand::CheckDecodeStream(InputStream &is,
+					 std::string_view suffix,
+					 const DecoderPlugin &plugin)
 {
 	if (!decoder_check_plugin(plugin, is, suffix))
 		return false;
@@ -181,7 +184,7 @@ GetChromaprintCommand::DecodeStream(InputStream &is)
 	const auto suffix = UriGetSuffix(uri);
 
 	for (const auto &plugin : GetEnabledDecoderPlugins()) {
-		if (DecodeStream(is, suffix, plugin))
+		if (CheckDecodeStream(is, suffix, plugin))
 			break;
 	}
 }
