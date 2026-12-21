@@ -62,8 +62,6 @@ queue_save(BufferedOutputStream &os, const Queue &queue)
 static DetachedSong
 LoadQueueSong(LineReader &file, const char *line)
 {
-	std::unique_ptr<DetachedSong> song;
-
 	if (const char *p = StringAfterPrefix(line, SONG_BEGIN)) {
 		const char *uri = p;
 		return song_load(file, uri);
