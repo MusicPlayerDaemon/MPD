@@ -397,7 +397,7 @@ Queue::ShuffleRange(unsigned start, unsigned end) noexcept
 	rand.AutoCreate();
 
 	for (unsigned i = start; i < end; i++) {
-		std::uniform_int_distribution<unsigned> distribution(start,
+		std::uniform_int_distribution<unsigned> distribution(i,
 								     end - 1);
 		unsigned ri = distribution(rand);
 		SwapPositions(i, ri);

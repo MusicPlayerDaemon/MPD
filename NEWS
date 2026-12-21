@@ -22,6 +22,8 @@ ver 0.25.3 (not yet released)
   - fix ignored seek to the beginning while the decoder is starting
 * output
   - fix stalled output after "moveoutput" at the end of a song
+* queue
+  - fix biased "shuffle" command
 * state file
   - save after changing options (e.g. "repeat")
   - fix ReplayGain mode "auto" after restoring random mode
