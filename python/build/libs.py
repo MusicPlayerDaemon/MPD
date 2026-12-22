@@ -41,8 +41,8 @@ libmodplug = AutotoolsProject(
 )
 
 libopenmpt = AutotoolsProject(
-    'https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-0.8.10+release.autotools.tar.gz',
-    '976d259288c40cd285771f77d09eff3d02514511d5677ecfcfb53be5013317e2',
+    'https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-0.8.11+release.autotools.tar.gz',
+    '8cb9e1952fa7dc362a31cce97a6c4586de22edf042de427121a8d4919d77e724',
     'lib/libopenmpt.a',
     [
         '--disable-shared', '--enable-static',
@@ -54,7 +54,7 @@ libopenmpt = AutotoolsProject(
         '--without-portaudio', '--without-portaudiocpp', '--without-sndfile',
         '--without-flac',
     ],
-    base='libopenmpt-0.8.10+release.autotools',
+    base='libopenmpt-0.8.11+release.autotools',
 )
 
 wildmidi = CmakeProject(
