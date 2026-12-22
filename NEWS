@@ -13,6 +13,8 @@ ver 0.26 (not yet released)
   - startdelay: new plugin
 * playlist
   - cue: map "SONGWRITER" to "Composer"
+* output
+  - httpd: add Zeroconf support
 * configuration
   - allow unit suffixes in durations
   - allow specifying passwords as Argon2id hash

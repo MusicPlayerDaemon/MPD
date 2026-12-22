@@ -1143,6 +1143,9 @@ It is highly recommended to configure a fixed format, because a stream cannot sw
      - The genre of the stream. Will be reflected in the `icy-genre` header of the stream.
    * - **website URL**
      - The website of the stream. Will be reflected in the `icy-url` header of the stream.
+   * - **zeroconf yes|no**
+     - Publish the Snapcast server as service type ``_icecast._tcp``
+       via Zeroconf (Avahi or Bonjour).  Default is :samp:`no`.
 
 The `name` from the `audio_output` block that uses this output plugin will be reflected as the stream name in the `icy-name` header of the stream.
 

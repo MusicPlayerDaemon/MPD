@@ -18,6 +18,10 @@
 #include "util/DeleteDisposer.hxx"
 #include "config/Net.hxx"
 
+#ifdef HAVE_ZEROCONF
+#include "zeroconf/Helper.hxx"
+#endif
+
 #include <cassert>
 #include <stdexcept>
 
@@ -47,12 +51,18 @@ HttpdOutput::HttpdOutput(EventLoop &_loop, const ConfigBlock &block)
 
 	/* set up bind_to_address */
 
-	ServerSocketAddGeneric(*this, block.GetBlockValue("bind_to_address"), block.GetBlockValue("port", 8000U));
+	const unsigned port = block.GetBlockValue("port", 8000U);
+	ServerSocketAddGeneric(*this, block.GetBlockValue("bind_to_address"), port);
 
 	/* determine content type */
 	content_type = prepared_encoder->GetMimeType();
 	if (content_type == nullptr)
 		content_type = "application/octet-stream";
+
+#ifdef HAVE_ZEROCONF
+	if (block.GetBlockValue("zeroconf", true))
+		zeroconf_port = port;
+#endif
 }
 
 inline void
@@ -62,6 +72,13 @@ HttpdOutput::Bind()
 
 	BlockingCall(GetEventLoop(), [this](){
 		ServerSocket::Open();
+
+#ifdef HAVE_ZEROCONF
+		if (zeroconf_port > 0)
+			zeroconf_helper = std::make_unique<ZeroconfHelper>
+				(GetEventLoop(), "Music Player Daemon",
+				 "_icecast._tcp", zeroconf_port);
+#endif
 	});
 }
 
@@ -71,6 +88,10 @@ HttpdOutput::Unbind() noexcept
 	assert(!open);
 
 	BlockingCall(GetEventLoop(), [this](){
+#ifdef HAVE_ZEROCONF
+		zeroconf_helper.reset();
+#endif
+
 		ServerSocket::Close();
 	});
 }

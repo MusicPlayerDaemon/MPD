@@ -11,6 +11,7 @@
 #include "HttpdClient.hxx"
 #include "output/Interface.hxx"
 #include "output/Timer.hxx"
+#include "zeroconf/Features.h" // for HAVE_ZEROCONF
 #include "thread/Mutex.hxx"
 #include "thread/Cond.hxx"
 #include "event/ServerSocket.hxx"
@@ -29,9 +30,14 @@ class ServerSocket;
 class HttpdClient;
 class PreparedEncoder;
 class Encoder;
+class ZeroconfHelper;
 struct Tag;
 
 class HttpdOutput final : AudioOutput, ServerSocket {
+#ifdef HAVE_ZEROCONF
+	unsigned zeroconf_port = 0;
+#endif
+
 	/**
 	 * True if the audio output is open and accepts client
 	 * connections.
@@ -39,6 +45,10 @@ class HttpdOutput final : AudioOutput, ServerSocket {
 	bool open;
 
 	bool pause;
+
+#ifdef HAVE_ZEROCONF
+	std::unique_ptr<ZeroconfHelper> zeroconf_helper;
+#endif
 
 	/**
 	 * The configured encoder plugin.
