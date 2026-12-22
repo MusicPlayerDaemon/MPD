@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The Music Player Daemon Project
 
-#ifndef MPD_ZEROCONF_HELPER_HXX
-#define MPD_ZEROCONF_HELPER_HXX
+#pragma once
 
-#include "config.h"
+#include "zeroconf/Features.h"
 
 #include <memory>
 
@@ -27,5 +26,3 @@ public:
 
 	~ZeroconfHelper() noexcept;
 };
-
-#endif

@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The Music Player Daemon Project
 
-#ifndef MPD_OUTPUT_SNAPCAST_INTERNAL_HXX
-#define MPD_OUTPUT_SNAPCAST_INTERNAL_HXX
+#pragma once
 
 #include "Chunk.hxx"
 #include "output/Interface.hxx"
 #include "output/Timer.hxx"
+#include "zeroconf/Features.h" // for HAVE_ZEROCONF
 #include "thread/Mutex.hxx"
 #include "thread/Cond.hxx"
 #include "event/ServerSocket.hxx"
 #include "event/InjectEvent.hxx"
 #include "util/AllocatedArray.hxx"
 #include "util/IntrusiveList.hxx"
-
-#include "config.h" // for HAVE_ZEROCONF
 
 #include <memory>
 
@@ -186,5 +184,3 @@ private:
 	void OnAccept(UniqueSocketDescriptor fd,
 		      SocketAddress address) noexcept override;
 };
-
-#endif

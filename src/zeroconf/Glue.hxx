@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The Music Player Daemon Project
 
-#ifndef MPD_ZEROCONF_GLUE_HXX
-#define MPD_ZEROCONF_GLUE_HXX
+#pragma once
 
 #include "Helper.hxx"
-#include "config.h"
+#include "zeroconf/Features.h"
 
 #include <memory>
 
@@ -22,5 +21,3 @@ std::unique_ptr<ZeroconfHelper>
 ZeroconfInit(EventLoop &loop, const ConfigData &config, unsigned port);
 
 #endif /* ! HAVE_ZEROCONF */
-
-#endif

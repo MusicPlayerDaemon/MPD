@@ -1,3 +1,5 @@
+zeroconf_features = configuration_data()
+
 zeroconf_option = get_option('zeroconf')
 
 avahi_dep = dependency('', required: false)
@@ -16,6 +18,7 @@ endif
 
 if zeroconf_option == 'disabled' or not have_tcp
   zeroconf_dep = dependency('', required: false)
+  configure_file(output: 'Features.h', configuration: zeroconf_features)
   subdir_done()
 endif
 
@@ -30,7 +33,7 @@ if zeroconf_option == 'bonjour'
   if not is_darwin
     bonjour_deps += declare_dependency(link_args: ['-ldns_sd'])
   endif
-  conf.set('HAVE_BONJOUR', true)
+  zeroconf_features.set('HAVE_BONJOUR', true)
 
   zeroconf = static_library(
     'zeroconf_bonjour',
@@ -56,8 +59,8 @@ else
     subdir_done()
   endif
 
-  conf.set('HAVE_AVAHI', true)
-  
+  zeroconf_features.set('HAVE_AVAHI', true)
+
   zeroconf = static_library(
     'zeroconf_avahi',
     'Glue.cxx',
@@ -76,4 +79,6 @@ else
   )
 endif
 
-conf.set('HAVE_ZEROCONF', true)
+zeroconf_features.set('HAVE_ZEROCONF', true)
+
+configure_file(output: 'Features.h', configuration: zeroconf_features)
