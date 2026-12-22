@@ -1147,7 +1147,7 @@ It is highly recommended to configure a fixed format, because a stream cannot sw
      - Publish the Snapcast server as service type ``_icecast._tcp``
        via Zeroconf (Avahi or Bonjour).  Default is :samp:`no`.
 
-The `name` from the `audio_output` block that uses this output plugin will be reflected as the stream name in the `icy-name` header of the stream.
+The `name` from the `audio_output` block that uses this output plugin will be reflected as the stream name in the `icy-name` header of the stream, and as the Zeroconf service name.
 
 null
 ----
