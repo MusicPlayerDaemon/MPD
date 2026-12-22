@@ -61,8 +61,8 @@ HttpdOutput::Bind()
 	open = false;
 
 	BlockingCall(GetEventLoop(), [this](){
-			ServerSocket::Open();
-		});
+		ServerSocket::Open();
+	});
 }
 
 inline void
@@ -71,8 +71,8 @@ HttpdOutput::Unbind() noexcept
 	assert(!open);
 
 	BlockingCall(GetEventLoop(), [this](){
-			ServerSocket::Close();
-		});
+		ServerSocket::Close();
+	});
 }
 
 /**
@@ -239,12 +239,12 @@ HttpdOutput::Close() noexcept
 	delete timer;
 
 	BlockingCall(GetEventLoop(), [this](){
-			defer_broadcast.Cancel();
+		defer_broadcast.Cancel();
 
-			const std::lock_guard protect{mutex};
-			open = false;
-			clients.clear_and_dispose(DeleteDisposer());
-		});
+		const std::lock_guard protect{mutex};
+		open = false;
+		clients.clear_and_dispose(DeleteDisposer());
+	});
 
 	header.reset();
 
@@ -441,8 +441,8 @@ void
 HttpdOutput::Cancel() noexcept
 {
 	BlockingCall(GetEventLoop(), [this](){
-			CancelAllClients();
-		});
+		CancelAllClients();
+	});
 }
 
 const struct AudioOutputPlugin httpd_output_plugin = {
