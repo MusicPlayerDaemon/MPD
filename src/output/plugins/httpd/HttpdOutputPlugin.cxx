@@ -20,10 +20,13 @@
 
 #ifdef HAVE_ZEROCONF
 #include "zeroconf/Helper.hxx"
+#include "util/UTF8.hxx"
 #endif
 
 #include <cassert>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
 #include <string.h>
 
@@ -76,7 +79,9 @@ HttpdOutput::Bind()
 #ifdef HAVE_ZEROCONF
 		if (zeroconf_port > 0)
 			zeroconf_helper = std::make_unique<ZeroconfHelper>
-				(GetEventLoop(), "Music Player Daemon",
+				(GetEventLoop(),
+				 /* 63 = maximum DNS label length */
+				 std::string{StripIncompleteUTF8(std::string_view{name}.substr(0, 63))}.c_str(),
 				 "_icecast._tcp", zeroconf_port);
 #endif
 	});
