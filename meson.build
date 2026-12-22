@@ -1,7 +1,7 @@
 project(
   'mpd',
   ['c', 'cpp'],
-  version: '0.25.3',
+  version: '0.25.4',
   meson_version: '>= 1.2',
   default_options: [
     'c_std=c11',
