@@ -16,13 +16,22 @@
 
 #include <utility>
 
+[[gnu::pure]]
+static bool
+IsNestedFileNotFound(const std::exception &e) noexcept
+{
+	const auto *ne = dynamic_cast<const std::nested_exception *>(&e);
+	return ne != nullptr && ne->nested_ptr() &&
+		IsFileNotFound(ne->nested_ptr());
+}
+
 bool
 IsFileNotFound(std::exception_ptr ep) noexcept
 {
 	try {
 		std::rethrow_exception(std::move(ep));
 	} catch (const std::system_error &e) {
-		return IsFileNotFound(e);
+		return IsFileNotFound(e) || IsNestedFileNotFound(e);
 #ifdef ENABLE_CURL
 	} catch (const HttpStatusError &e) {
 		return e.GetStatus() == 404;
@@ -31,9 +40,10 @@ IsFileNotFound(std::exception_ptr ep) noexcept
 	} catch (const NfsClientError &e) {
 		return e.GetCode() == NFS3ERR_NOENT;
 #endif
+	} catch (const std::exception &e) {
+		return IsNestedFileNotFound(e);
 	} catch (...) {
 	}
 
 	return false;
 }
-

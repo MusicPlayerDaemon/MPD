@@ -634,6 +634,25 @@ Decodes Atari SNDH files using `psgplay <https://github.com/frno7/psgplay>`_.
    * - **default_genre GENRE**
      - Optional default genre for SNDH songs.
 
+sacd
+----
+
+Decodes Super Audio CD (SACD) ISO disc images using FFmpeg's ``sacd``
+demuxer (requires FFmpeg with the ``sacd`` demuxer).  Each SACD ISO is
+exposed as a virtual directory containing one track per chapter.
+
+.. list-table::
+   :widths: 20 80
+   :header-rows: 1
+
+   * - Setting
+     - Description
+   * - **area stereo|multichannel**
+     - Selects which audio area to expose on dual-area SACD discs.
+       Defaults to ``stereo``.  On single-area discs that do not
+       contain the preferred area, the plugin falls back to whichever
+       area is present on the disc.
+
 sndfile
 -------
 

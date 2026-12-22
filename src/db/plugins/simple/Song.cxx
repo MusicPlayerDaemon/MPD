@@ -130,5 +130,6 @@ Song::Export() const noexcept
 	dest.audio_format = audio_format.IsDefined() || target_song == nullptr
 		? audio_format
 		: target_song->audio_format;
+	dest.in_container = parent.device == DEVICE_CONTAINER;
 	return dest;
 }

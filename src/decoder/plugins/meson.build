@@ -17,6 +17,7 @@ if ffmpeg_dep.found()
     'FfmpegIo.cxx',
     'FfmpegMetaData.cxx',
     'FfmpegDecoderPlugin.cxx',
+    'SacdDecoderPlugin.cxx',
   ]
 endif
 

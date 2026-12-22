@@ -21,6 +21,7 @@
 #include "plugins/AdPlugDecoderPlugin.h"
 #include "plugins/WavpackDecoderPlugin.hxx"
 #include "plugins/FfmpegDecoderPlugin.hxx"
+#include "plugins/SacdDecoderPlugin.hxx"
 #include "plugins/GmeDecoderPlugin.hxx"
 #include "plugins/VgmstreamDecoderPlugin.hxx"
 #include "plugins/FaadDecoderPlugin.hxx"
@@ -104,6 +105,7 @@ constinit const struct DecoderPlugin *const decoder_plugins[] = {
 	&vgmstream_decoder_plugin,
 #endif
 #ifdef ENABLE_FFMPEG
+	&sacd_decoder_plugin,
 	&ffmpeg_decoder_plugin,
 #endif
 
