@@ -91,6 +91,9 @@ WritePcmS16LePackets(AVFormatContext &oc, AVStream &st,
 std::optional<std::vector<std::byte>>
 SynthesizeFfmpegContainer(const FfmpegContainerSpec &spec)
 {
+	if (avcodec_find_decoder(AV_CODEC_ID_PCM_S16LE) == nullptr)
+		return std::nullopt;
+
 	AVFormatContext *oc = nullptr;
 	if (avformat_alloc_output_context2(&oc, nullptr,
 					   spec.format_name, nullptr) < 0 ||
