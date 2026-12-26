@@ -392,7 +392,7 @@ may contain :ref:`song tags <tags>` and other metadata, specifically:
   fractional part).  Example: ``60-120`` plays only the second minute;
   "``180`` skips the first three minutes.
 
-- ``RealUri``: if this song really refers to another file (e.g. a
+- ``RealUri`` [#since_0_25]_: if this song really refers to another file (e.g. a
   track in a CUE sheet), then this is its URI.
 
 - ``Format``: the audio format of the song
@@ -1120,7 +1120,7 @@ The music database
     resides in for a file called :file:`cover.png`, :file:`cover.jpg`,
     :file:`cover.jxl`, or :file:`cover.webp`.
 
-    Returns the path of the artwork file (``file``), the file size
+    Returns the path of the artwork file (``file``) [#since_0_25]_, the file size
     (``size``) and actual number of bytes read at the requested
     offset, followed by the chunk requested as raw bytes (see
     :ref:`binary`), then a newline and the completion code.
@@ -1897,8 +1897,8 @@ Reflection
     The following response attributes are available:
 
     - ``music_directory``: The absolute path of the music directory.
-    - ``playlist_directory``: The absolute path of the playlist directory.
-    - ``pcre``: Indicates pcre support.
+    - ``playlist_directory`` [#since_0_24]_: The absolute path of the playlist directory.
+    - ``pcre`` [#since_0_24]_: Indicates pcre support.
 
 .. _command_commands:
 
