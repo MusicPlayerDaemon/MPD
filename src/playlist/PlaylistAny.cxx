@@ -12,7 +12,7 @@
 std::unique_ptr<SongEnumerator>
 playlist_open_any(const LocatedUri &located_uri,
 #ifdef ENABLE_DATABASE
-		  Storage *storage,
+		  const Database *db, Storage *storage,
 #endif
 		  const PlaylistDirectory *stored_playlists,
 		  Mutex &mutex)
@@ -27,7 +27,7 @@ playlist_open_any(const LocatedUri &located_uri,
 	case LocatedUri::Type::RELATIVE:
 		return playlist_mapper_open(located_uri.canonical_uri,
 #ifdef ENABLE_DATABASE
-					    storage,
+					    db, storage,
 #endif
 					    stored_playlists,
 					    mutex);

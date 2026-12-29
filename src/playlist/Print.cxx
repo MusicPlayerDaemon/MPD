@@ -115,6 +115,7 @@ try {
 
 	auto playlist = playlist_open_any(uri,
 #ifdef ENABLE_DATABASE
+					  partition.instance.GetDatabase(),
 					  partition.instance.storage,
 #endif
 					  partition.instance.GetStoredPlaylists(),

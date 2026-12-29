@@ -67,7 +67,7 @@ try {
 
 	auto playlist = playlist_open_any(uri,
 #ifdef ENABLE_DATABASE
-					  loader.GetStorage(),
+					  loader.GetDatabase(), loader.GetStorage(),
 #endif
 					  stored_playlists,
 					  mutex);

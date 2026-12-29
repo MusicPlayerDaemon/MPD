@@ -10,12 +10,13 @@
 #include <string_view>
 
 class SongEnumerator;
+class Database;
 class Storage;
 class PlaylistDirectory;
 
 /**
  * Opens a playlist from an URI relative to the playlist or music
- * directory.
+ * directory, or a stored playlist managed by the database.
  *
  * Throws on error.
  *
@@ -24,7 +25,7 @@ class PlaylistDirectory;
 std::unique_ptr<SongEnumerator>
 playlist_mapper_open(std::string_view uri,
 #ifdef ENABLE_DATABASE
-		     Storage *storage,
+		     const Database *db, Storage *storage,
 #endif
 		     const PlaylistDirectory *stored_playlists,
 		     Mutex &mutex);

@@ -41,6 +41,11 @@ you mount the music directory via NFS/SMB, and the file server already
 runs a :program:`MPD` (0.20 or newer) instance. Only the file server
 needs to update the database.
 
+Stored playlists of the other :program:`MPD` instance can be loaded
+into the queue and their songs can be listed, but they cannot be
+modified.  If a playlist with the same name exists in the local
+playlist directory, the local one is used.
+
 .. list-table::
    :widths: 20 80                     
    :header-rows: 1
