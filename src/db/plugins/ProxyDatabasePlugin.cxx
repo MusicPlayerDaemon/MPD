@@ -221,6 +221,17 @@ Copy(TagBuilder &tag, TagType d_tag,
 	}
 }
 
+static void
+CopyTags(TagBuilder &tag, const struct mpd_song *song) noexcept
+{
+	const unsigned duration = mpd_song_get_duration(song);
+	if (duration > 0)
+		tag.SetDuration(SignedSongTime::FromS(duration));
+
+	for (const auto *i = &tag_table[0]; i->d != TAG_NUM_OF_ITEM_TYPES; ++i)
+		Copy(tag, i->d, song, i->s);
+}
+
 #if LIBMPDCLIENT_CHECK_VERSION(2,25,0)
 
 /**
@@ -314,14 +325,7 @@ ProxySong::ProxySong(const mpd_song *song)
 	}
 
 	TagBuilder tag_builder;
-
-	const unsigned duration = mpd_song_get_duration(song);
-	if (duration > 0)
-		tag_builder.SetDuration(SignedSongTime::FromS(duration));
-
-	for (const auto *i = &tag_table[0]; i->d != TAG_NUM_OF_ITEM_TYPES; ++i)
-		Copy(tag_builder, i->d, song, i->s);
-
+	CopyTags(tag_builder, song);
 	tag_builder.Commit(tag_buffer);
 }
 
