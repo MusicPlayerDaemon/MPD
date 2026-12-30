@@ -45,6 +45,10 @@ public:
 #endif
 
 #ifdef ENABLE_DATABASE
+	const Database *GetDatabase() const noexcept {
+		return db;
+	}
+
 	Storage *GetStorage() const noexcept {
 		return storage;
 	}

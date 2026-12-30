@@ -9,6 +9,7 @@
 #include <memory>
 
 class SongEnumerator;
+class Database;
 class Storage;
 class PlaylistDirectory;
 
@@ -24,7 +25,7 @@ class PlaylistDirectory;
 std::unique_ptr<SongEnumerator>
 playlist_open_any(const LocatedUri &located_uri,
 #ifdef ENABLE_DATABASE
-		  Storage *storage,
+		  const Database *db, Storage *storage,
 #endif
 		  const PlaylistDirectory *stored_playlists,
 		  Mutex &mutex);

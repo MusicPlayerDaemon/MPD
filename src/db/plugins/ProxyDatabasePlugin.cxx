@@ -10,6 +10,8 @@
 #include "db/DatabaseError.hxx"
 #include "db/PlaylistInfo.hxx"
 #include "db/LightDirectory.hxx"
+#include "playlist/MemorySongEnumerator.hxx"
+#include "song/DetachedSong.hxx"
 #include "song/LightSong.hxx"
 #include "db/Stats.hxx"
 #include "song/Filter.hxx"
@@ -25,6 +27,7 @@
 #include "fs/Traits.hxx"
 #include "uri/Extract.hxx"
 #include "uri/Util.hxx"
+#include "util/Domain.hxx"
 #include "util/RecursiveMap.hxx"
 #include "util/ScopeExit.hxx"
 #include "util/StringCompare.hxx"
@@ -38,11 +41,14 @@
 
 #include <algorithm> // for std::ranges::count()
 #include <cassert>
+#include <forward_list>
 #include <list>
 #include <string>
 #include <utility>
 
 using std::string_view_literals::operator""sv;
+
+static constexpr Domain proxy_domain("proxy_db");
 
 class LibmpdclientError final : public std::runtime_error {
 	enum mpd_error code;
@@ -132,6 +138,8 @@ public:
 
 	DatabaseStats GetStats(const DatabaseSelection &selection) const override;
 
+	std::unique_ptr<SongEnumerator> OpenStoredPlaylist(std::string_view name) const override;
+
 	unsigned Update(const char *uri_utf8, bool discard) override;
 
 	std::chrono::system_clock::time_point GetUpdateStamp() const noexcept override {
@@ -219,6 +227,17 @@ Copy(TagBuilder &tag, TagType d_tag,
 
 		tag.AddItem(d_tag, value);
 	}
+}
+
+static void
+CopyTags(TagBuilder &tag, const struct mpd_song *song) noexcept
+{
+	const unsigned duration = mpd_song_get_duration(song);
+	if (duration > 0)
+		tag.SetDuration(SignedSongTime::FromS(duration));
+
+	for (const auto *i = &tag_table[0]; i->d != TAG_NUM_OF_ITEM_TYPES; ++i)
+		Copy(tag, i->d, song, i->s);
 }
 
 #if LIBMPDCLIENT_CHECK_VERSION(2,25,0)
@@ -314,14 +333,7 @@ ProxySong::ProxySong(const mpd_song *song)
 	}
 
 	TagBuilder tag_builder;
-
-	const unsigned duration = mpd_song_get_duration(song);
-	if (duration > 0)
-		tag_builder.SetDuration(SignedSongTime::FromS(duration));
-
-	for (const auto *i = &tag_table[0]; i->d != TAG_NUM_OF_ITEM_TYPES; ++i)
-		Copy(tag_builder, i->d, song, i->s);
-
+	CopyTags(tag_builder, song);
 	tag_builder.Commit(tag_buffer);
 }
 
@@ -1046,6 +1058,89 @@ ProxyDatabase::GetStats(const DatabaseSelection &selection) const
 	stats.album_count = mpd_stats_get_number_of_albums(stats2);
 	mpd_stats_free(stats2);
 	return stats;
+}
+
+/**
+ * May this song URI from a stored playlist of the other MPD be used?
+ * It must not refer to a local file.
+ */
+[[gnu::pure]]
+static bool
+IsSafePlaylistUri(std::string_view uri) noexcept
+{
+	return UriIsCanonicalRelativePath(uri) ||
+		(UriHasScheme(uri) &&
+		 !StringStartsWithIgnoreCase(uri, "file:"sv));
+}
+
+std::unique_ptr<SongEnumerator>
+ProxyDatabase::OpenStoredPlaylist(std::string_view _name) const
+{
+	// TODO: eliminate the const_cast
+	const_cast<ProxyDatabase *>(this)->EnsureConnected();
+
+	const std::string name{_name};
+
+	/* request only this number of songs at a time to reduce the
+	   risk of blowing the server's max_output_buffer_size limit */
+	constexpr unsigned LIMIT = 4096;
+
+	/* older versions can only send the whole playlist */
+	const bool can_window =
+		mpd_connection_cmp_server_version(connection, 0, 24, 0) >= 0;
+
+	std::forward_list<DetachedSong> songs;
+	auto tail = songs.before_begin();
+
+	for (unsigned start = 0;; start += LIMIT) {
+		const auto window = fmt::format("{}:{}", start, start + LIMIT);
+		if (!mpd_send_command(connection, "listplaylistinfo",
+				      name.c_str(),
+				      can_window ? window.c_str() : nullptr,
+				      nullptr))
+			ThrowError(connection);
+
+		unsigned n = 0;
+		while (auto *song = mpd_recv_song(connection)) {
+			AtScopeExit(song) { mpd_song_free(song); };
+			++n;
+
+			try {
+				const char *uri = mpd_song_get_uri(song);
+				if (!IsSafePlaylistUri(uri)) {
+					FmtError(proxy_domain,
+						 "Ignoring malformed song URI {:?} in playlist {:?}",
+						 uri, name);
+					continue;
+				}
+
+				/* copy only the tags; for songs inside
+				   the music directory, everything else
+				   will be loaded from the database */
+				TagBuilder tag;
+				CopyTags(tag, song);
+				tail = songs.emplace_after(tail, uri, tag.Commit());
+			} catch (...) {
+				mpd_response_finish(connection);
+				throw;
+			}
+		}
+
+		if (!mpd_response_finish(connection)) {
+			if (mpd_connection_get_error(connection) == MPD_ERROR_SERVER &&
+			    mpd_connection_get_server_error(connection) == MPD_SERVER_ERROR_NO_EXIST) {
+				mpd_connection_clear_error(connection);
+				return nullptr;
+			}
+
+			ThrowError(connection);
+		}
+
+		if (!can_window || n < LIMIT)
+			break;
+	}
+
+	return std::make_unique<MemorySongEnumerator>(std::move(songs));
 }
 
 unsigned

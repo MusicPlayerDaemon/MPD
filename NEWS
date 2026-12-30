@@ -11,6 +11,8 @@ ver 0.26 (not yet released)
   - wildmidi: support remote files
 * filter
   - startdelay: new plugin
+* database
+  - proxy: load stored playlists from the other MPD
 * playlist
   - cue: map "SONGWRITER" to "Composer"
 * output

@@ -5,9 +5,11 @@
 #define MPD_DATABASE_INTERFACE_HXX
 
 #include "Visitor.hxx"
+#include "playlist/SongEnumerator.hxx"
 
 #include <chrono>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 
@@ -102,6 +104,21 @@ public:
 	 * Throws on error.
 	 */
 	virtual DatabaseStats GetStats(const DatabaseSelection &selection) const = 0;
+
+	/**
+	 * Open a stored playlist which is managed by the database
+	 * (and not by this MPD's playlist directory).
+	 *
+	 * Throws on error.
+	 *
+	 * @param name the name of the stored playlist (UTF-8)
+	 * @return a playlist, or nullptr if there is no such playlist
+	 * (or if not implemented)
+	 */
+	virtual std::unique_ptr<SongEnumerator> OpenStoredPlaylist([[maybe_unused]] std::string_view name) const {
+		/* not implemented */
+		return nullptr;
+	}
 
 	/**
 	 * Update the database.

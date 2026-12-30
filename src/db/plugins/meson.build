@@ -48,6 +48,7 @@ db_plugins_dep = declare_dependency(
   link_with: db_plugins,
   dependencies: [
     db_api_dep,
+    playlist_api_dep,
     storage_api_dep,
     config_dep,
   ],
