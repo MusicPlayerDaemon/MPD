@@ -1,4 +1,6 @@
 ver 0.25.4 (not yet released)
+* playlist
+  - don't remove the trailing slash from remote URIs
 
 ver 0.25.3 (2026/12/21)
 * protocol

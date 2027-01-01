@@ -59,7 +59,8 @@ UriRemoveAuth(std::string_view uri) noexcept;
 
 /**
  * Remove dot segments in the URI.  For example, UriSquashDotSegments
- * ("foo/bar/.././")=="foo/".
+ * ("foo/bar/.././")=="foo".  A trailing slash is removed from local
+ * paths, but preserved in URIs with a scheme.
  */
 [[gnu::pure]]
 std::string

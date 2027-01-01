@@ -2,6 +2,7 @@
 // author: Max Kellermann <max.kellermann@gmail.com>
 
 #include "Util.hxx"
+#include "Extract.hxx"
 #include "util/ASCII.hxx"
 #include "util/SplitString.hxx"
 #include "util/StringCompare.hxx"
@@ -113,6 +114,10 @@ UriSquashDotSegments(std::string_view uri) noexcept
 	path.remove_if([](const std::string_view &seg) { return seg == "."; });
 	path.reverse();
 
+	/* in a remote URI, the trailing slash is significant; in a
+	   local path, it is not */
+	const bool keep_trailing_slash = UriHasScheme(uri);
+
 	std::string result;
 
 	unsigned segskips = 0;
@@ -128,7 +133,7 @@ UriSquashDotSegments(std::string_view uri) noexcept
 			continue;
 		}
 
-		if (!result.empty())
+		if (keep_trailing_slash ? it != path.begin() : !result.empty())
 			result.insert(0, "/"sv);
 
 		result.insert(0, *it);
