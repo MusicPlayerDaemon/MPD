@@ -155,4 +155,15 @@ TEST(UriUtil, SquashDotSegments)
 	EXPECT_EQ(UriSquashDotSegments("foo/bar/.."), "foo"sv);
 	EXPECT_EQ(UriSquashDotSegments("foo/../bar"), "bar"sv);
 	EXPECT_EQ(UriSquashDotSegments("../foo/bar"), "foo/bar"sv);
+
+	/* the trailing slash is removed from local paths ... */
+	EXPECT_EQ(UriSquashDotSegments("foo/bar/"), "foo/bar"sv);
+	EXPECT_EQ(UriSquashDotSegments("foo/bar/.././"), "foo"sv);
+
+	/* ... but preserved in URIs with a scheme */
+	EXPECT_EQ(UriSquashDotSegments("http://example.com"), "http://example.com"sv);
+	EXPECT_EQ(UriSquashDotSegments("http://example.com/"), "http://example.com/"sv);
+	EXPECT_EQ(UriSquashDotSegments("http://example.com/foo"), "http://example.com/foo"sv);
+	EXPECT_EQ(UriSquashDotSegments("http://example.com/foo/"), "http://example.com/foo/"sv);
+	EXPECT_EQ(UriSquashDotSegments("http://example.com/foo/../bar/"), "http://example.com/bar/"sv);
 }
